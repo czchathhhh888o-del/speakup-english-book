@@ -1,0 +1,8 @@
+{
+  "name": "Lafz Kitab — Complete English & Roman Urdu Book",
+  "description": "Interactive swipeable English learning book in Roman Urdu with silent-letter coloring, word-by-word meanings, sentence breakdowns, friend chats, Q&A, and spoken conversations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

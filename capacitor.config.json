@@ -1,0 +1,14 @@
+{
+  "appId": "com.lafzkitab.book",
+  "appName": "SpeakUp",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#FFFCF5",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

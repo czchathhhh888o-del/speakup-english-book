@@ -1,0 +1,39 @@
+<svg width="512" height="512" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sp-bg" x1="8" y1="6" x2="112" y2="114" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0EA5E9" />
+      <stop offset="55%" stop-color="#0284C7" />
+      <stop offset="100%" stop-color="#0D9488" />
+    </linearGradient>
+    <linearGradient id="sp-book" x1="24" y1="42" x2="96" y2="94" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFDF7" />
+      <stop offset="100%" stop-color="#FEF3C7" />
+    </linearGradient>
+    <linearGradient id="sp-coral" x1="28" y1="18" x2="58" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB7185" />
+      <stop offset="100%" stop-color="#EA580C" />
+    </linearGradient>
+    <linearGradient id="sp-gold" x1="62" y1="24" x2="92" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE047" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="112" height="112" rx="28" fill="url(#sp-bg)" />
+  <rect x="6" y="6" width="108" height="108" rx="26" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="2" />
+  <!-- Coral 3D Speech Bubble with Sound Wave -->
+  <rect x="30" y="18" width="32" height="24" rx="8" fill="url(#sp-coral)" />
+  <path d="M40 42L46 47L47 41Z" fill="#EA580C" />
+  <path d="M40 27L44 27L48 23V37L44 33H40V27Z" fill="#FFFFFF" />
+  <path d="M52 26C53.5 28 53.5 32 52 34" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+  <!-- Golden 3D Chat Bubble -->
+  <rect x="62" y="28" width="28" height="22" rx="7" fill="url(#sp-gold)" />
+  <path d="M74 50L70 55L71 49Z" fill="#F59E0B" />
+  <path d="M69 36H83M69 41H79" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" />
+  <!-- Emerald Cover Spine -->
+  <path d="M20 56C34 51 48 53 60 60C72 53 86 51 100 56V92C86 87 72 89 60 95C48 89 34 87 20 92V56Z" fill="#059669" />
+  <!-- Warm Open Pages -->
+  <path d="M24 52C36 47 48 49 60 56C72 49 84 47 96 52V86C84 81 72 83 60 90C48 83 36 81 24 86V52Z" fill="url(#sp-book)" stroke="#F59E0B" stroke-width="2" stroke-linejoin="round" />
+  <path d="M60 56V90" stroke="#0284C7" stroke-width="2.5" stroke-linecap="round" />
+  <path d="M32 62H51M32 69H51M32 76H46" stroke="#0284C7" stroke-width="2.4" stroke-linecap="round" />
+  <path d="M69 62H88M69 69H88M69 76H82" stroke="#10B981" stroke-width="2.4" stroke-linecap="round" />
+</svg>
