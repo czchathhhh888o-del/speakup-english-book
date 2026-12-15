@@ -22,7 +22,16 @@ interface StoriesAudioTabProps {
   speechRate: 0.75 | 1;
 }
 
-type StorySubTool = 'natural' | 'branching' | 'audiobook' | 'muhavra';
+type StorySubTool = 'natural' | 'branching' | 'audiobook' | 'muhavra' | 'captions';
+
+const COOL_CAPTIONS: Array<{ mood: string; english: string; roman: string }> = [
+  { mood: 'Attitude & Growth', english: 'Work in silence, let your results make the noise.', roman: 'Khamoshi se mehnat karein, apni kamyabi ko shor machane dein.' },
+  { mood: 'Positivity', english: 'Small daily progress still takes you to the top.', roman: 'Roz ki chhoti si tarakki bhi aapko manzil tak pahuncha deti hai.' },
+  { mood: 'Chai Mood', english: 'Good vibes, hot tea, and peaceful minds only.', roman: 'Achha mood, garam chai aur pur-sukoon dimaagh.' },
+  { mood: 'Self Belief', english: 'Every expert was once a nervous beginner.', roman: 'Har mahir shakhs kabhi na kabhi ghabrane wala naya shuruati tha.' },
+  { mood: 'Friendship', english: 'Real friends check on you even when life gets busy.', roman: 'Asli dost masroof zindagi mein bhi aapka haal poochh lete hain.' },
+  { mood: 'Focus', english: 'Better late than never, but consistent is always best.', roman: 'Der se shuru karna na karne se behtar hai, par rozana karna sabse best hai.' },
+];
 
 export const StoriesAudioTab: React.FC<StoriesAudioTabProps> = ({ speechRate }) => {
   const [activeTool, setActiveTool] = useState<StorySubTool>('natural');
@@ -111,12 +120,13 @@ export const StoriesAudioTab: React.FC<StoriesAudioTabProps> = ({ speechRate }) 
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
         {[
           { id: 'natural' as const, label: 'Natural English', sub: 'Gonna, Idioms, Fillers', icon: Sparkles, color: 'from-[#059669] to-[#10B981]' },
           { id: 'branching' as const, label: 'Choice Stories', sub: 'Aap Faisla Karein', icon: GitBranch, color: 'from-[#0284C7] to-[#0EA5E9]' },
           { id: 'audiobook' as const, label: 'Sleep Audiobook', sub: 'Safar & Neend Mode', icon: Headphones, color: 'from-[#7C3AED] to-[#A855F7]' },
           { id: 'muhavra' as const, label: 'Daily Word Box', sub: 'Smart Muhavra', icon: Gift, color: 'from-[#D97706] to-[#F59E0B]' },
+          { id: 'captions' as const, label: 'Cool Statuses', sub: 'WhatsApp & Bio', icon: Sparkles, color: 'from-[#E11D48] to-[#F43F5E]' },
         ].map((item) => {
           const Icon = item.icon;
           const active = activeTool === item.id;
@@ -459,6 +469,56 @@ export const StoriesAudioTab: React.FC<StoriesAudioTabProps> = ({ speechRate }) 
                 Aaj Ka Tohfa Kholen
               </button>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* 5. Cool WhatsApp Status & Bio Captions */}
+      {activeTool === 'captions' && (
+        <div className="rounded-2xl border border-[#FECDD3] dark:border-[#881337] bg-gradient-to-br from-[#FFF1F2] via-[#FFFCF5] to-[#F0F9FF] dark:from-[#0F172A] dark:to-[#2C0F19] p-4 sm:p-5 space-y-4">
+          <div>
+            <h3 className="font-book text-lg font-bold text-[#0F172A] dark:text-white">
+              WhatsApp Status &amp; Cool English Captions
+            </h3>
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+              Apne status ya bio mein lagane ke liye zabardast English lines — sun kar copy karein!
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {COOL_CAPTIONS.map((cap) => (
+              <div
+                key={cap.english}
+                className="rounded-xl bg-white dark:bg-[#151923] border border-[#E2E8F0] dark:border-[#334155] p-3.5 space-y-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-[#E11D48] dark:text-[#FDA4AF]">
+                    {cap.mood}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => speakEnglish(cap.english, speechRate)}
+                      className="min-h-[30px] px-2 rounded-lg bg-[#EFF6FF] dark:bg-[#1E293B] text-[#0284C7] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Volume2 className="w-3.5 h-3.5" />
+                      <span>Suno</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void navigator.clipboard?.writeText(cap.english)}
+                      className="min-h-[30px] px-2.5 rounded-lg bg-[#059669] text-white text-xs font-bold cursor-pointer"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                </div>
+                <p className="font-book text-sm sm:text-base font-bold text-[#0F172A] dark:text-white">
+                  &ldquo;{cap.english}&rdquo;
+                </p>
+                <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">{cap.roman}</p>
+              </div>
+            ))}
           </div>
         </div>
       )}

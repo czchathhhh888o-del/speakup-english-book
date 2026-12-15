@@ -51,6 +51,10 @@ const ACTIVE_BOLO_IMAGES = new Set([
   'src/assets/images/body_face_head_diagram_1797246635829.jpg',
   'src/assets/images/body_full_anatomy_diagram_1797246634782.jpg',
   'src/assets/images/body_organs_medical_diagram_1797246635983.jpg',
+  'src/assets/images/poster_vowels_the_rule_1797332986393.jpg',
+  'src/assets/images/poster_funny_english_mistakes_1797332986773.jpg',
+  'src/assets/images/poster_everyday_objects_visual_1797332985709.jpg',
+  'src/assets/images/poster_weather_moods_visual_1797332986261.jpg',
 ]);
 
 function shouldExcludeRelPath(relPath: string): boolean {

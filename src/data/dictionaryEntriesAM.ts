@@ -42,7 +42,7 @@ export function buildDictionaryPage(raw: CompactDictPage): BookPageData {
   };
 }
 
-// Helper to chunk word tuples for a single letter into clean pages of 8 words each
+// Helper to chunk word tuples for a single letter into rich pages of 18 words each
 export function buildLetterPages(
   letter: string,
   romanRangeTitle: string,
@@ -50,7 +50,7 @@ export function buildLetterPages(
   volume = 'Volume 9 · Complete A–Z Dictionary',
   volumeRoman = 'Hissa 9 · Mukammal English-to-Roman-Urdu Lughat'
 ): CompactDictPage[] {
-  const chunkSize = 6;
+  const chunkSize = 18;
   const pages: CompactDictPage[] = [];
   const totalParts = Math.ceil(rows.length / chunkSize);
 

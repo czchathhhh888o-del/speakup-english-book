@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { generate12Tenses, SOS_CATEGORIES } from '../../data/speakUpHubData';
-import { apiUrl } from '../../lib/apiBase';
+import { safeFetchJson } from '../../lib/apiBase';
 import { speakEnglish, startEnglishSpeechCheck } from '../../lib/speechEngine';
 
 interface ToolsTabProps {
@@ -81,15 +81,32 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({ speechRate }) => {
     if (!query || transLoading) return;
     setTransLoading(true);
     try {
-      const res = await fetch(apiUrl('/api/ai/assistant'), {
+      const result = await safeFetchJson<{
+        englishText?: string;
+        romanText?: string;
+        spokenGuide?: string;
+        naturalTipRoman?: string;
+        error?: string;
+      }>('/api/ai/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode: 'two-way', input: query }),
       });
-      const data = await res.json();
-      if (res.ok && data.englishText) {
-        setTransResult(data);
-        speakEnglish(data.englishText, speechRate);
+      if (result.ok && result.data?.englishText) {
+        setTransResult({
+          englishText: result.data.englishText,
+          romanText: result.data.romanText || query,
+          spokenGuide: result.data.spokenGuide || '',
+          naturalTipRoman: result.data.naturalTipRoman || '',
+        });
+        speakEnglish(result.data.englishText, speechRate);
+      } else {
+        setTransResult({
+          englishText: query,
+          romanText: result.error || 'Online server abhi available nahi hai.',
+          spokenGuide: 'Audio sun kar check karein',
+          naturalTipRoman: 'App Publish karne ke baad AI translation live kaam karegi.',
+        });
       }
     } finally {
       setTransLoading(false);
@@ -118,14 +135,38 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({ speechRate }) => {
     if (!clean || replyLoading) return;
     setReplyLoading(true);
     try {
-      const res = await fetch(apiUrl('/api/ai/assistant'), {
+      const result = await safeFetchJson<{
+        summaryRoman?: string;
+        replies?: Array<{ tone: string; english: string; roman: string; pronunciation: string }>;
+        error?: string;
+      }>('/api/ai/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode: 'reply-helper', input: clean }),
       });
-      const data = await res.json();
-      if (res.ok && Array.isArray(data.replies)) {
-        setReplyResult(data);
+      if (result.ok && Array.isArray(result.data?.replies)) {
+        setReplyResult({
+          summaryRoman: result.data.summaryRoman || '',
+          replies: result.data.replies,
+        });
+      } else {
+        setReplyResult({
+          summaryRoman: result.error || 'Online AI abhi unavailable hai — ready templates dekhein:',
+          replies: [
+            {
+              tone: 'Polite',
+              english: 'Thank you for your message! I will check and reply shortly.',
+              roman: 'Aapke message ka shukriya! Main check karke jaldi jawab doonga.',
+              pronunciation: 'thank yoo for yor mes-ij',
+            },
+            {
+              tone: 'Friendly',
+              english: 'Got it, thanks! Sounds good to me.',
+              roman: 'Samajh gaya, shukriya! Bilkul theek lagta hai.',
+              pronunciation: 'got it thanks soundz gud',
+            },
+          ],
+        });
       }
     } finally {
       setReplyLoading(false);
@@ -163,16 +204,23 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({ speechRate }) => {
     setScanLoading(true);
     setScanError('');
     try {
-      const res = await fetch(apiUrl('/api/ai/scan-image'), {
+      const result = await safeFetchJson<{
+        extractedText: string;
+        mainMeaningRoman: string;
+        summaryRoman: string;
+        keyWords: Array<{ english: string; spokenAs: string; meaningRoman: string }>;
+        usefulPhraseEnglish: string;
+        usefulPhraseRoman: string;
+        error?: string;
+      }>('/api/ai/scan-image', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ imageDataUrl: dataUrl, focusQuestion: scanFocus }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Photo scan fail ho gaya.');
+      if (!result.ok || !result.data) {
+        throw new Error(result.error || 'Photo scan fail ho gaya.');
       }
-      setScanResult(data);
+      setScanResult(result.data);
     } catch (err) {
       setScanError(err instanceof Error ? err.message : 'Scan nahi ho saka.');
     } finally {

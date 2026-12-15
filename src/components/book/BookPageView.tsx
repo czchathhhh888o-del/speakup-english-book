@@ -30,6 +30,10 @@ import { SentenceBuilderLab } from './SentenceBuilderLab';
 import { SentenceDirectoryView } from './SentenceDirectoryView';
 import { SentenceLessonCard } from './SentenceLessonCard';
 import { SentencePracticeCoach } from './SentencePracticeCoach';
+import {
+  FunnyPostersAndAlbumView,
+  PronunciationMasterView,
+} from './PronunciationAndFunView';
 import { SilentScannerLab } from './SilentScannerLab';
 import { SilentText } from './SilentText';
 import { StudyPlanView } from './StudyPlanView';
@@ -405,43 +409,51 @@ export const BookPageView: React.FC<BookPageViewProps> = ({
                 };
 
                 const p0Start = findStart((p) => p.partName.startsWith('Part 0'), 3);
-                const silentEnd = findEnd((p) => p.partName.startsWith('Part 1 · Bunyad'), 9);
+                const pronStart = findStart(
+                  (p) => p.kind === 'pronunciation-master',
+                  7
+                );
+                const pronEnd = findEnd(
+                  (p) => p.kind === 'pronunciation-master',
+                  8
+                );
+                const silentEnd = findEnd((p) => p.partName.startsWith('Part 1 · Bunyad'), 10);
                 const speakStart = findStart(
                   (p) => p.partName.startsWith('Part 1 · English Kaise'),
-                  10
+                  11
                 );
-                const whenEnd = findEnd((p) => p.partName.startsWith('Part 1 · Kab Kya'), 12);
-                const hiStart = findStart((p) => p.partName.startsWith('Part 2 · Dost Ka'), 13);
-                const chatEnd = findEnd((p) => p.partName.startsWith('Part 3 · Friends Chat'), 21);
-                const dailyStart = findStart((p) => p.partName.startsWith('Part 4'), 22);
+                const whenEnd = findEnd((p) => p.partName.startsWith('Part 1 · Kab Kya'), 13);
+                const hiStart = findStart((p) => p.partName.startsWith('Part 2 · Dost Ka'), 14);
+                const chatEnd = findEnd((p) => p.partName.startsWith('Part 3 · Friends Chat'), 22);
+                const dailyStart = findStart((p) => p.partName.startsWith('Part 4'), 23);
                 const famEnd = findEnd(
                   (p) => p.partName.includes('Friends Conversations'),
-                  35
+                  36
                 );
-                const docStart = findStart((p) => p.kind === 'doctors-guide', 36);
-                const vegEnd = findEnd((p) => p.kind === 'vegetables-guide', 45);
-                const bodyStart = findStart((p) => p.kind === 'body-parts-guide', 46);
-                const bodyEnd = findEnd((p) => p.kind === 'body-parts-guide', 48);
-                const gramStart = findStart((p) => p.partName.startsWith('Part 2 · Sawal'), 46);
+                const docStart = findStart((p) => p.kind === 'doctors-guide', 37);
+                const vegEnd = findEnd((p) => p.kind === 'vegetables-guide', 46);
+                const bodyStart = findStart((p) => p.kind === 'body-parts-guide', 47);
+                const bodyEnd = findEnd((p) => p.kind === 'body-parts-guide', 49);
+                const gramStart = findStart((p) => p.partName.startsWith('Part 2 · Sawal'), 50);
                 const gramEnd = findEnd(
                   (p) => p.partName.startsWith('Volume 6 · Complete Grammar'),
-                  64
+                  65
                 );
-                const workStart = findStart((p) => p.partName.startsWith('Part 6'), 65);
+                const workStart = findStart((p) => p.partName.startsWith('Part 6'), 66);
                 const workEnd = findEnd(
                   (p) => p.partName.startsWith('Volume 6 · Professional'),
-                  72
+                  73
                 );
-                const storyStart = findStart((p) => p.kind === 'reading-story', 73);
-                const storyEnd = findEnd((p) => p.kind === 'reading-story', 82);
-                const encStart = findStart((p) => p.partName.startsWith('Volume 8A'), 83);
-                const encEnd = findEnd((p) => p.partName.startsWith('Volume 8J'), 332);
-                const dictStart = findStart((p) => p.partName.startsWith('Volume 9'), 333);
-                const dictEnd = findEnd((p) => p.partName.startsWith('Volume 9'), 600);
-                const idiomStart = findStart((p) => p.partName.startsWith('Volume 10'), 601);
-                const diaryPage = findStart((p) => p.kind === 'notebook-back', 627);
-                const planPage = findStart((p) => p.kind === 'study-plan', 628);
-                const realStoriesStart = findStart((p) => p.kind === 'novel-story', 629);
+                const funStart = findStart((p) => p.kind === 'funny-posters-gallery', 10);
+                const funEnd = findEnd((p) => p.kind === 'funny-posters-gallery', 12);
+                const storyStart = findStart((p) => p.kind === 'reading-story', 74);
+                const encEnd = findEnd((p) => p.partName.startsWith('Volume 8J'), 130);
+                const dictStart = findStart((p) => p.partName.startsWith('Volume 9'), 131);
+                const dictEnd = findEnd((p) => p.partName.startsWith('Volume 9'), 210);
+                const idiomStart = findStart((p) => p.partName.startsWith('Volume 10'), 211);
+                const diaryPage = findStart((p) => p.kind === 'notebook-back', 225);
+                const planPage = findStart((p) => p.kind === 'study-plan', 226);
+                const realStoriesStart = findStart((p) => p.kind === 'novel-story', 227);
                 const realStoriesEnd = findEnd((p) => p.kind === 'novel-story', BOOK_PAGES.length);
 
                 return [
@@ -449,6 +461,16 @@ export const BookPageView: React.FC<BookPageViewProps> = ({
                     title: 'Step 1: Bilkul Zero Shuruat, Phonics & Silent Letters',
                     sub: `Pages ${p0Start}–${silentEnd} · Day 1 Rules, A–Z Sounds & Laal Silent Huroof`,
                     target: p0Start,
+                  },
+                  {
+                    title: 'Step 1B: Vowels (اول), "The" (Da vs Di) & Full Pronunciation',
+                    sub: `Pages ${pronStart}–${pronEnd} · A/E/I/O/U, A vs An, -ed, -s, Stress & Linking`,
+                    target: pronStart,
+                  },
+                  {
+                    title: 'Step 1C: Funny English Posters & Visual Picture Album',
+                    sub: `Pages ${funStart}–${funEnd} · Mazahiya Ghalatiyan, Tongue Twisters & Tasweeri Lughat`,
+                    target: funStart,
                   },
                   {
                     title: 'Step 2: English Kaise Bolein, Fast Speed & Kab Kya Bolein?',
@@ -486,8 +508,8 @@ export const BookPageView: React.FC<BookPageViewProps> = ({
                     target: workStart,
                   },
                   {
-                    title: 'Step 8: Kahaniyan, Silent Scanner & 250-Topic Sentences',
-                    sub: `Pages ${storyStart}–${encEnd} · Long Reading Stories (${storyStart}–${storyEnd}) & 1,500+ Sentences`,
+                    title: 'Step 8: Kahaniyan & 1,500+ Daily Sentences (Packed Groups)',
+                    sub: `Pages ${storyStart}–${encEnd} · Long Reading Stories aur 50 Mega Sentence Directories`,
                     target: storyStart,
                   },
                   {
@@ -1857,6 +1879,26 @@ export const BookPageView: React.FC<BookPageViewProps> = ({
               ))}
             </div>
           </div>
+        )}
+
+        {page.kind === 'pronunciation-master' && page.pronunciationMaster && (
+          <PronunciationMasterView
+            data={page.pronunciationMaster}
+            highlightSilent={highlightSilent}
+            showTranslations={showTranslations}
+            speechRate={speechRate}
+            onInspectWord={onInspectWord}
+          />
+        )}
+
+        {page.kind === 'funny-posters-gallery' && page.funnyGallery && (
+          <FunnyPostersAndAlbumView
+            data={page.funnyGallery}
+            highlightSilent={highlightSilent}
+            showTranslations={showTranslations}
+            speechRate={speechRate}
+            onInspectWord={onInspectWord}
+          />
         )}
 
         {page.kind === 'study-plan' && (

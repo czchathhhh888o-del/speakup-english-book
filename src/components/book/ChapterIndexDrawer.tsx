@@ -27,7 +27,7 @@ type VolumeFilterId =
 
 const VOLUME_FILTERS: { id: VolumeFilterId; label: string }[] = [
   { id: 'all', label: 'All' },
-  { id: 'basics', label: 'Shuruat & Phonics' },
+  { id: 'basics', label: 'Vowels, The & Phonics' },
   { id: 'fast-hi', label: 'Fast & Dost "Hi"' },
   { id: 'family', label: 'Daily & Family' },
   { id: 'doctors-veg', label: 'Doctors, Sabzi & Body' },
@@ -48,6 +48,8 @@ function matchesVolumeFilter(page: BookPageData, filter: VolumeFilterId): boolea
       return (
         page.kind === 'cover' ||
         page.kind === 'toc' ||
+        page.kind === 'pronunciation-master' ||
+        page.kind === 'funny-posters-gallery' ||
         pn.startsWith('Part 0') ||
         pn.startsWith('Part 1 · Bunyad')
       );

@@ -23,7 +23,7 @@ import {
   RAPID_FIRE_QUESTIONS,
   WORD_FAMILIES,
 } from '../../data/speakUpHubData';
-import { apiUrl } from '../../lib/apiBase';
+import { safeFetchJson } from '../../lib/apiBase';
 import { speakEnglish } from '../../lib/speechEngine';
 
 interface GamesTrackTabProps {
@@ -33,7 +33,113 @@ interface GamesTrackTabProps {
   completedDaysCount: number;
 }
 
-type GameTool = 'puzzle' | 'rapid' | 'family' | 'detective' | 'diary' | 'track' | 'exam';
+type GameTool =
+  | 'cricket'
+  | 'spot'
+  | 'puzzle'
+  | 'rapid'
+  | 'family'
+  | 'detective'
+  | 'diary'
+  | 'track'
+  | 'exam';
+
+const CRICKET_OVERS: Array<{
+  bowlerPromptRoman: string;
+  options: Array<{ text: string; runs: 0 | 4 | 6; commentRoman: string }>;
+}> = [
+  {
+    bowlerPromptRoman: 'Bouncer! "Pankha chala do" ki natural English chunein:',
+    options: [
+      { text: 'Open the fan fast!', runs: 0, commentRoman: 'OUT! Fan "open" nahi hota, "turn on" hota hai!' },
+      { text: 'Turn on the fan, please.', runs: 6, commentRoman: 'SIXER! Bilkul asli aur polite English!' },
+      { text: 'Start the fan opening.', runs: 0, commentRoman: 'Clean Bowled! Sahi phrase "turn on" hai.' },
+    ],
+  },
+  {
+    bowlerPromptRoman: 'Yorker! "Maine kal biryani khayi" ka sahi Past jumla:',
+    options: [
+      { text: 'I eat biryani yesterday.', runs: 0, commentRoman: 'Catch Out! Kal ke liye V2 "ate" lagta hai.' },
+      { text: 'I was eaten biryani yesterday.', runs: 0, commentRoman: 'LBW! "Was eaten" ghalat hai.' },
+      { text: 'I ate biryani yesterday.', runs: 6, commentRoman: 'WHACK! 6 Runs — V2 bilkul sahi lagaya!' },
+    ],
+  },
+  {
+    bowlerPromptRoman: 'Googly! "The umbrella" aur "The university" kaise bolein?',
+    options: [
+      { text: 'Di umbrella & Da university', runs: 6, commentRoman: 'SUPER SIX! Umbrella vowel aawaz hai ("Di"), University Y-sound hai ("Da")!' },
+      { text: 'Da umbrella & Di university', runs: 0, commentRoman: 'Stumped! Donon ulta bol diye.' },
+      { text: 'Di umbrella & Di university', runs: 4, commentRoman: 'FOUR! Umbrella sahi tha, bas University mein "Da" bolte hain.' },
+    ],
+  },
+  {
+    bowlerPromptRoman: 'Fast Ball! Dost pooche "Where are you?" — best reply:',
+    options: [
+      { text: 'I am sitting in home.', runs: 0, commentRoman: 'Run Out! Ghar ke liye "at home" bolte hain.' },
+      { text: "I'm at home right now, just chilling.", runs: 6, commentRoman: 'SIXER! 100% real-life best friend style!' },
+      { text: 'Home inside I am.', runs: 0, commentRoman: 'Bowled! Sahi order: "I am at home."' },
+    ],
+  },
+  {
+    bowlerPromptRoman: 'Spin Ball! "Woh rozana subah walk karta hai":',
+    options: [
+      { text: 'He goes for a walk every morning.', runs: 4, commentRoman: 'CHAUKA (4)! "He" ke saath "goes" aur "for a walk" bilkul fit hai!' },
+      { text: 'He go walking everyday morning.', runs: 0, commentRoman: 'Caught! "He" ke saath "goes" aata hai.' },
+      { text: 'He is go walk daily.', runs: 0, commentRoman: 'Out! "is go" ek saath nahi aata.' },
+    ],
+  },
+  {
+    bowlerPromptRoman: 'Last Ball! Kisi se tameez se bill maangna:',
+    options: [
+      { text: 'Give bill fast!', runs: 0, commentRoman: 'Hit Wicket! Aise bolna rude lagta hai.' },
+      { text: 'Could we have the check, please?', runs: 6, commentRoman: 'WINNING SIX! Native restaurant style!' },
+    ],
+  },
+];
+
+const SPOT_MISTAKE_CASES: Array<{
+  id: string;
+  brokenEnglish: string;
+  romanMeaning: string;
+  options: Array<{ label: string; isRight: boolean; fixEnglish: string; whyRoman: string }>;
+}> = [
+  {
+    id: 'sm-1',
+    brokenEnglish: 'She do not like drinking cold tea.',
+    romanMeaning: 'Usay thandi chai peena pasand nahi.',
+    options: [
+      { label: 'Change "do" -> "does"', isRight: true, fixEnglish: 'She does not like drinking cold tea.', whyRoman: 'Bilkul sahi! He/She/It ke saath "does not" lagta hai.' },
+      { label: 'Change "tea" -> "teas"', isRight: false, fixEnglish: 'She does not like drinking cold tea.', whyRoman: 'Galti "do" mein thi — She ke saath "does" aata hai.' },
+    ],
+  },
+  {
+    id: 'sm-2',
+    brokenEnglish: 'Please listen me carefully for a minute.',
+    romanMeaning: 'Meharbani karke ek minute meri baat ghaur se sunein.',
+    options: [
+      { label: 'Add "to" after listen ("listen to me")', isRight: true, fixEnglish: 'Please listen to me carefully for a minute.', whyRoman: 'Shabash! "Listen" ke baad hamesha "to" lagta hai (listen to me, listen to music).' },
+      { label: 'Change "carefully" -> "careful"', isRight: false, fixEnglish: 'Please listen to me carefully for a minute.', whyRoman: '"Carefully" sahi hai; asli missing word "to" tha ("listen to me").' },
+    ],
+  },
+  {
+    id: 'sm-3',
+    brokenEnglish: 'I am waiting you outside the main gate.',
+    romanMeaning: 'Main bahar main gate par aapka intezaar kar raha hoon.',
+    options: [
+      { label: 'Add "for" ("waiting for you")', isRight: true, fixEnglish: 'I am waiting for you outside the main gate.', whyRoman: 'Perfect! Wait ke saath hamesha "for" aata hai (wait for me / waiting for you).' },
+      { label: 'Change "outside" -> "out"', isRight: false, fixEnglish: 'I am waiting for you outside the main gate.', whyRoman: 'Missing lafz "for" tha — "waiting for you" bolte hain.' },
+    ],
+  },
+  {
+    id: 'sm-4',
+    brokenEnglish: 'He is married with a doctor.',
+    romanMeaning: 'Uski shadi ek doctor se hui hai.',
+    options: [
+      { label: 'Change "with" -> "to" ("married to")', isRight: true, fixEnglish: 'He is married to a doctor.', whyRoman: 'Zabardast! English mein "married with" ghalat hai, hamesha "married to" bolte hain.' },
+      { label: 'Change "is" -> "are"', isRight: false, fixEnglish: 'He is married to a doctor.', whyRoman: '"He is" sahi hai; "married" ke baad "to" aata hai, "with" nahi.' },
+    ],
+  },
+];
 
 interface DiaryEntry {
   id: string;
@@ -54,7 +160,17 @@ export const GamesTrackTab: React.FC<GamesTrackTabProps> = ({
   practicedCount,
   completedDaysCount,
 }) => {
-  const [activeTool, setActiveTool] = useState<GameTool>('puzzle');
+  const [activeTool, setActiveTool] = useState<GameTool>('cricket');
+
+  // 0A. English Cricket Challenge
+  const [cricIdx, setCricIdx] = useState(0);
+  const [cricRuns, setCricRuns] = useState(0);
+  const [cricWickets, setCricWickets] = useState(0);
+  const [cricBallNote, setCricBallNote] = useState<string>('');
+
+  // 0B. Spot the Mistake Detective
+  const [spotIdx, setSpotIdx] = useState(0);
+  const [spotPicked, setSpotPicked] = useState<number | null>(null);
 
   // 1. Sentence Puzzle Race
   const [puzzleIdx, setPuzzleIdx] = useState(0);
@@ -151,18 +267,26 @@ export const GamesTrackTab: React.FC<GamesTrackTabProps> = ({
     if (!clean || diaryLoading) return;
     setDiaryLoading(true);
     try {
-      const res = await fetch(apiUrl('/api/ai/assistant'), {
+      const result = await safeFetchJson<{
+        correctedEnglish?: string;
+        praiseRoman?: string;
+        error?: string;
+      }>('/api/ai/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode: 'diary-check', input: clean }),
       });
-      const data = await res.json();
+      const data = result.data;
       const entry: DiaryEntry = {
         id: String(Date.now()),
         date: new Date().toLocaleDateString(),
         original: clean,
-        corrected: data.correctedEnglish || clean,
-        praiseRoman: data.praiseRoman || 'Shabash! Roz likhne se fluency tez hoti hai.',
+        corrected: data?.correctedEnglish || clean.charAt(0).toUpperCase() + clean.slice(1),
+        praiseRoman:
+          data?.praiseRoman ||
+          (result.ok
+            ? 'Shabash! Roz likhne se fluency tez hoti hai.'
+            : 'Offline Diary mein save ho gaya! Roz likhte rahein.'),
       };
       const updated = [entry, ...diaryEntries].slice(0, 20);
       setDiaryEntries(updated);
@@ -201,8 +325,10 @@ export const GamesTrackTab: React.FC<GamesTrackTabProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
         {[
+          { id: 'cricket' as const, label: 'Cricket Quiz', icon: Zap },
+          { id: 'spot' as const, label: 'Spot Mistake', icon: CheckCircle2 },
           { id: 'puzzle' as const, label: 'Word Puzzle', icon: Puzzle },
           { id: 'rapid' as const, label: '60s Quiz', icon: Timer },
           { id: 'family' as const, label: 'Word Family', icon: Sparkles },
@@ -218,18 +344,173 @@ export const GamesTrackTab: React.FC<GamesTrackTabProps> = ({
               key={item.id}
               type="button"
               onClick={() => setActiveTool(item.id)}
-              className={`min-h-[46px] px-2.5 py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+              className={`min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                 active
                   ? 'bg-gradient-to-r from-[#0284C7] to-[#059669] text-white border-transparent shadow-sm'
                   : 'bg-white dark:bg-[#1E293B] border-[#CBD5E1] dark:border-[#334155] text-[#0F172A] dark:text-[#F8FAFC]'
               }`}
             >
               <Icon className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{item.label}</span>
+              <span>{item.label}</span>
             </button>
           );
         })}
       </div>
+
+      {/* 0A. English Cricket Super Over */}
+      {activeTool === 'cricket' && (() => {
+        const ball = CRICKET_OVERS[cricIdx % CRICKET_OVERS.length];
+        const overDone = cricWickets >= 3;
+        return (
+          <div className="rounded-2xl border border-[#86EFAC] dark:border-[#065F46] bg-gradient-to-br from-[#ECFDF5] via-[#FFFCF5] to-[#F0F9FF] dark:from-[#0F172A] dark:to-[#0C241E] p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-book text-lg font-bold text-[#0F172A] dark:text-white">
+                  English Cricket Super Over (Chakka / Chauka Maarein!)
+                </h3>
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                  Har ball par sahi natural English chunein — ghalat par wicket giregi!
+                </p>
+              </div>
+              <div className="flex items-center gap-2 text-xs font-bold tabular-nums">
+                <span className="px-2.5 py-1 rounded-lg bg-[#059669] text-white">
+                  {cricRuns} / {cricWickets}
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#1E293B] border border-[#CBD5E1] dark:border-[#334155]">
+                  Ball {(cricIdx % CRICKET_OVERS.length) + 1}/{CRICKET_OVERS.length}
+                </span>
+              </div>
+            </div>
+
+            {overDone ? (
+              <div className="rounded-xl bg-white dark:bg-[#151923] border border-[#E2E8F0] dark:border-[#334155] p-5 text-center space-y-3">
+                <p className="font-book text-xl font-bold text-[#0F172A] dark:text-white">
+                  All Out! Final Score: {cricRuns} Runs
+                </p>
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                  Nayi innings shuru karein aur pichhla score todein!
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCricIdx(0);
+                    setCricRuns(0);
+                    setCricWickets(0);
+                    setCricBallNote('');
+                  }}
+                  className="min-h-[42px] px-5 rounded-xl bg-[#059669] text-white text-xs font-bold cursor-pointer"
+                >
+                  New Match Start Karein
+                </button>
+              </div>
+            ) : (
+              <div className="rounded-xl bg-white dark:bg-[#151923] border border-[#CBD5E1] dark:border-[#334155] p-4 space-y-3">
+                <p className="font-book text-base sm:text-lg font-bold text-[#0F172A] dark:text-white">
+                  {ball.bowlerPromptRoman}
+                </p>
+                <div className="space-y-2">
+                  {ball.options.map((opt) => (
+                    <button
+                      key={opt.text}
+                      type="button"
+                      onClick={() => {
+                        setCricRuns((r) => r + opt.runs);
+                        if (opt.runs === 0) setCricWickets((w) => w + 1);
+                        setCricBallNote(opt.commentRoman);
+                        if (opt.runs > 0) speakEnglish(opt.text, speechRate);
+                        setCricIdx((i) => i + 1);
+                      }}
+                      className="w-full text-left min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] dark:border-[#334155] hover:border-[#059669] bg-[#F8FAFC] dark:bg-[#1E293B] text-xs sm:text-sm font-semibold cursor-pointer flex items-center justify-between gap-2"
+                    >
+                      <span>{opt.text}</span>
+                      <Volume2 className="w-3.5 h-3.5 text-[#0284C7] shrink-0" />
+                    </button>
+                  ))}
+                </div>
+                {cricBallNote && (
+                  <p className="text-xs font-bold text-[#047857] dark:text-[#34D399] bg-[#ECFDF5] dark:bg-[#064E3B]/40 rounded-lg px-3 py-2">
+                    Commentary: {cricBallNote}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+      {/* 0B. Spot the Mistake Detective */}
+      {activeTool === 'spot' && (() => {
+        const sc = SPOT_MISTAKE_CASES[spotIdx % SPOT_MISTAKE_CASES.length];
+        const pickedOpt = spotPicked !== null ? sc.options[spotPicked] : null;
+        return (
+          <div className="rounded-2xl border border-[#FECDD3] dark:border-[#881337] bg-gradient-to-br from-[#FFF1F2] via-[#FFFCF5] to-[#F0F9FF] dark:from-[#0F172A] dark:to-[#2C0F19] p-4 sm:p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="font-book text-lg font-bold text-[#0F172A] dark:text-white">
+                  Spot the Mistake — Jumle Ki Galti Pakdein
+                </h3>
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                  Is English jumle mein ek aam galti chhupi hai — sahi sudhar chunein!
+                </p>
+              </div>
+              <span className="text-xs font-bold tabular-nums text-[#E11D48] dark:text-[#FDA4AF]">
+                {(spotIdx % SPOT_MISTAKE_CASES.length) + 1} / {SPOT_MISTAKE_CASES.length}
+              </span>
+            </div>
+
+            <div className="rounded-xl bg-white dark:bg-[#151923] border border-[#CBD5E1] dark:border-[#334155] p-4 space-y-3">
+              <div className="rounded-lg bg-[#FEF2F2] dark:bg-[#3B121D] p-3 space-y-1">
+                <p className="font-book text-base sm:text-lg font-bold text-[#B91C1C] dark:text-[#FCA5A5]">
+                  &ldquo;{sc.brokenEnglish}&rdquo;
+                </p>
+                <p className="text-xs text-[#7F1D1D] dark:text-[#FECACA]">{sc.romanMeaning}</p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {sc.options.map((opt, idx) => (
+                  <button
+                    key={opt.label}
+                    type="button"
+                    onClick={() => {
+                      setSpotPicked(idx);
+                      if (opt.isRight) speakEnglish(opt.fixEnglish, speechRate);
+                    }}
+                    className={`min-h-[44px] p-3 rounded-xl border text-left text-xs font-bold cursor-pointer ${
+                      spotPicked === idx
+                        ? opt.isRight
+                          ? 'bg-[#059669] text-white border-[#059669]'
+                          : 'bg-[#DC2626] text-white border-[#DC2626]'
+                        : 'bg-[#F8FAFC] dark:bg-[#1E293B] border-[#CBD5E1] dark:border-[#334155]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              {pickedOpt && (
+                <div className="rounded-lg bg-[#ECFDF5] dark:bg-[#064E3B]/40 p-3 space-y-1 text-xs">
+                  <p className="font-bold text-[#047857] dark:text-[#6EE7B7]">{pickedOpt.whyRoman}</p>
+                  <p className="font-bold text-[#0F172A] dark:text-white">
+                    Sahi Jumla: &ldquo;{pickedOpt.fixEnglish}&rdquo;
+                  </p>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSpotPicked(null);
+                  setSpotIdx((i) => i + 1);
+                }}
+                className="min-h-[38px] px-4 rounded-lg bg-[#0284C7] text-white text-xs font-bold cursor-pointer"
+              >
+                Agla Case
+              </button>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* 1. Sentence Puzzle Race */}
       {activeTool === 'puzzle' && (

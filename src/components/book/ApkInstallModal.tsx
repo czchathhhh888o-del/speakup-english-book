@@ -18,7 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { useOnlineStatus, usePWAInstall } from '../../hooks/usePWAInstall';
-import { apiUrl } from '../../lib/apiBase';
+import { apiUrl, safeFetchJson } from '../../lib/apiBase';
 
 interface ApkInstallModalProps {
   isOpen: boolean;
@@ -101,17 +101,19 @@ export const ApkInstallModal: React.FC<ApkInstallModalProps> = ({
   const fetchBuildStatus = async (owner: string, repo: string, token: string) => {
     setStatusLoading(true);
     try {
-      const res = await fetch(apiUrl('/api/github-apk-status'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ owner, repo, token }),
-        signal: AbortSignal.timeout(15000),
-      });
-      const data = (await res.json()) as GitHubBuildStatusState & { error?: string };
-      if (!res.ok) {
-        throw new Error(data.error || 'Status check failed');
+      const result = await safeFetchJson<GitHubBuildStatusState & { error?: string }>(
+        '/api/github-apk-status',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ owner, repo, token }),
+          signal: AbortSignal.timeout(15000),
+        }
+      );
+      if (!result.ok || !result.data) {
+        throw new Error(result.error || 'Status check failed');
       }
-      setBuildStatus(data);
+      setBuildStatus(result.data);
     } catch (err) {
       if (err instanceof Error && err.name !== 'TimeoutError') {
         setPushError(err.message || 'Unable to check GitHub build status.');
@@ -189,43 +191,45 @@ export const ApkInstallModal: React.FC<ApkInstallModalProps> = ({
 
     try {
       // Stage 1: Verify token & create repo (~1-2 seconds)
-      const prepRes = await fetch(apiUrl('/api/github-prep'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          token,
-          repoName: cleanRepo,
-          isPrivate: false,
-        }),
-        signal: AbortSignal.timeout(25000),
-      });
-      const prepData = (await prepRes.json()) as { error?: string } & Record<string, unknown>;
-      if (!prepRes.ok) {
-        throw new Error(
-          typeof prepData.error === 'string' ? prepData.error : 'GitHub token verify nahi hua.'
-        );
+      const prepResult = await safeFetchJson<{ error?: string } & Record<string, unknown>>(
+        '/api/github-prep',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            token,
+            repoName: cleanRepo,
+            isPrivate: false,
+          }),
+          signal: AbortSignal.timeout(25000),
+        }
+      );
+      if (!prepResult.ok || !prepResult.data) {
+        throw new Error(prepResult.error || 'GitHub token verify nahi hua.');
       }
 
       // Stage 2: Fast packfile upload of active Bolo files (~4-8 seconds)
       setPushStage('upload');
-      const res = await fetch(apiUrl('/api/push-to-github'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          token,
-          repoName: cleanRepo,
-          isPrivate: false,
-          prep: prepData,
-        }),
-        signal: AbortSignal.timeout(65000),
-      });
-      const data = (await res.json()) as GitHubPushState & { error?: string };
-      if (!res.ok) {
-        throw new Error(data.error || 'GitHub push failed.');
+      const pushRes = await safeFetchJson<GitHubPushState & { error?: string }>(
+        '/api/push-to-github',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            token,
+            repoName: cleanRepo,
+            isPrivate: false,
+            prep: prepResult.data,
+          }),
+          signal: AbortSignal.timeout(65000),
+        }
+      );
+      if (!pushRes.ok || !pushRes.data) {
+        throw new Error(pushRes.error || 'GitHub push failed.');
       }
 
-      setPushResult(data);
-      await fetchBuildStatus(data.owner, data.repo, token);
+      setPushResult(pushRes.data);
+      await fetchBuildStatus(pushRes.data.owner, pushRes.data.repo, token);
     } catch (err) {
       if (err instanceof Error && err.name === 'TimeoutError') {
         setPushError(

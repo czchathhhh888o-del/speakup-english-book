@@ -16,7 +16,8 @@ import {
   MOUTH_GUIDES,
   SHADOWING_DRILLS,
 } from '../../data/speakUpHubData';
-import { apiUrl } from '../../lib/apiBase';
+import { safeFetchJson } from '../../lib/apiBase';
+import { buildOfflineFriendCallReply } from '../../lib/offlineFriendEngine';
 import {
   compareSpokenSentence,
   speakEnglish,
@@ -102,7 +103,7 @@ export const SpeakTab: React.FC<SpeakTabProps> = ({
   onPracticeSuccess,
   onOpenFriendCall,
 }) => {
-  const [activeTool, setActiveTool] = useState<SpeakTool>('shadow');
+  const [activeTool, setActiveTool] = useState<SpeakTool>('roleplay');
 
   // Shadowing state
   const [shadowIdx, setShadowIdx] = useState(0);
@@ -205,7 +206,14 @@ export const SpeakTab: React.FC<SpeakTabProps> = ({
     setTurns(nextTurns);
     setChatLoading(true);
     try {
-      const res = await fetch(apiUrl('/api/ai/roleplay'), {
+      const result = await safeFetchJson<{
+        aiReply?: string;
+        aiReplyRoman?: string;
+        feedbackRoman?: string;
+        tipBetterEnglish?: string;
+        suggestedReplies?: Array<{ english: string; roman: string }>;
+        error?: string;
+      }>('/api/ai/roleplay', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -214,32 +222,47 @@ export const SpeakTab: React.FC<SpeakTabProps> = ({
           history: nextTurns.map((t) => ({ role: t.role, text: t.text })),
         }),
       });
-      const data = (await res.json()) as {
-        aiReply?: string;
-        aiReplyRoman?: string;
-        feedbackRoman?: string;
-        tipBetterEnglish?: string;
-        suggestedReplies?: Array<{ english: string; roman: string }>;
-        error?: string;
-      };
-      if (!res.ok || !data.aiReply) {
-        throw new Error(data.error || 'Roleplay jawab nahi aa saka.');
+
+      const data = result.data;
+      if (result.ok && data?.aiReply) {
+        setTurns((prev) => [
+          ...prev,
+          {
+            role: 'ai',
+            text: data.aiReply!,
+            roman: data.aiReplyRoman,
+            feedbackRoman: data.feedbackRoman,
+            tipBetterEnglish: data.tipBetterEnglish,
+          },
+        ]);
+        if (Array.isArray(data.suggestedReplies) && data.suggestedReplies.length > 0) {
+          setSuggestedReplies(data.suggestedReplies);
+        }
+        onPracticeSuccess?.(clean);
+        speakEnglish(data.aiReply, speechRate);
+        return;
       }
+
+      // Safe local practice fallback instead of crashing on HTML/<!doctype responses
+      const offline = buildOfflineFriendCallReply(clean, nextTurns.length);
+      setChatError(
+        result.isHtmlOrUnpublished
+          ? 'Live AI cloud server abhi offline/unpublished hai — neeche Local Practice Reply chal rahi hai (app Publish karke naya APK banayein).'
+          : result.error || 'Offline Practice Mode active hai.'
+      );
       setTurns((prev) => [
         ...prev,
         {
           role: 'ai',
-          text: data.aiReply!,
-          roman: data.aiReplyRoman,
-          feedbackRoman: data.feedbackRoman,
-          tipBetterEnglish: data.tipBetterEnglish,
+          text: offline.friendReplyEnglish,
+          roman: offline.friendReplyRoman,
+          feedbackRoman: offline.mistakeFoundRoman,
+          tipBetterEnglish: offline.hasMistake ? offline.sayThisInstead : undefined,
         },
       ]);
-      if (Array.isArray(data.suggestedReplies) && data.suggestedReplies.length > 0) {
-        setSuggestedReplies(data.suggestedReplies);
-      }
+      setSuggestedReplies(offline.quickHints);
       onPracticeSuccess?.(clean);
-      speakEnglish(data.aiReply, speechRate);
+      speakEnglish(offline.friendReplyEnglish, speechRate);
     } catch (err) {
       setChatError(err instanceof Error ? err.message : 'Roleplay error');
     } finally {

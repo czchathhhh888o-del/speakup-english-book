@@ -9,7 +9,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { apiUrl } from '../../lib/apiBase';
+import { safeFetchJson } from '../../lib/apiBase';
 import { speakEnglish } from '../../lib/speechEngine';
 import { SilentText } from './SilentText';
 
@@ -77,15 +77,18 @@ export const PocketTutorModal: React.FC<PocketTutorModalProps> = ({
     setPracticedKey(null);
 
     try {
-      const res = await fetch(apiUrl('/api/tutor'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: clean }),
-      });
+      const res = await safeFetchJson<Partial<TutorResult> & { error?: string }>(
+        '/api/tutor',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: clean }),
+        }
+      );
 
-      const data = (await res.json()) as Partial<TutorResult> & { error?: string };
-      if (!res.ok || !data.simpleEnglish) {
-        setErrorMsg(data.error || 'Abhi jawab tayyar nahi ho saka — dobara koshish karein.');
+      const data = res.data;
+      if (!res.ok || !data?.simpleEnglish) {
+        setErrorMsg(res.error || 'Abhi jawab tayyar nahi ho saka — dobara koshish karein.');
         return;
       }
 

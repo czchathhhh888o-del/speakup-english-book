@@ -14,6 +14,7 @@ import {
   Mic,
   Moon,
   PhoneCall,
+  SlidersHorizontal,
   Smartphone,
   Sparkles,
   Sun,
@@ -125,6 +126,7 @@ export default function App() {
   const [friendCallOpen, setFriendCallOpen] = useState(false);
   const [hubOpen, setHubOpen] = useState(false);
   const [hubInitialCat, setHubInitialCat] = useState<HubCategory>('speak');
+  const [viewToolsOpen, setViewToolsOpen] = useState(false);
   const [pageSearchInput, setPageSearchInput] = useState('');
   const [inspectedWord, setInspectedWord] = useState<string | null>(null);
   const [flipKey, setFlipKey] = useState(0);
@@ -448,24 +450,44 @@ export default function App() {
   const quickTargets = useMemo(() => {
     const ch1Page =
       BOOK_PAGES.find((p) => p.partName.includes('Chapter 1 (Start Here)'))?.pageNumber || 3;
+    const vowelsThePage =
+      BOOK_PAGES.find((p) => p.kind === 'pronunciation-master')?.pageNumber || 7;
+    const pronunciationPage =
+      BOOK_PAGES.filter((p) => p.kind === 'pronunciation-master')[1]?.pageNumber ||
+      vowelsThePage + 1;
+    const funnyPostersPage =
+      BOOK_PAGES.find((p) => p.kind === 'funny-posters-gallery')?.pageNumber || 9;
+    const visualAlbumPage =
+      BOOK_PAGES.filter((p) => p.kind === 'funny-posters-gallery')[1]?.pageNumber ||
+      funnyPostersPage + 1;
     const fastAndHiPage =
-      BOOK_PAGES.find((p) => p.partName.startsWith('Part 1 · English Kaise'))?.pageNumber || 9;
+      BOOK_PAGES.find((p) => p.partName.startsWith('Part 1 · English Kaise'))?.pageNumber || 11;
     const doctorsPage =
-      BOOK_PAGES.find((p) => p.kind === 'doctors-guide')?.pageNumber || 44;
+      BOOK_PAGES.find((p) => p.kind === 'doctors-guide')?.pageNumber || 37;
+    const bodyPartsPage =
+      BOOK_PAGES.find((p) => p.kind === 'body-parts-guide')?.pageNumber || 47;
+    const grammarPage =
+      BOOK_PAGES.find((p) => p.partName.includes('Grammar'))?.pageNumber || 55;
     const sentencesPage =
-      BOOK_PAGES.find((p) => p.partName.startsWith('Volume 8A'))?.pageNumber || 72;
+      BOOK_PAGES.find((p) => p.partName.startsWith('Volume 8A'))?.pageNumber || 74;
     const dictionaryPage =
-      BOOK_PAGES.find((p) => p.partName.startsWith('Volume 9'))?.pageNumber || 325;
+      BOOK_PAGES.find((p) => p.partName.startsWith('Volume 9'))?.pageNumber || 130;
     const diaryPage =
-      BOOK_PAGES.find((p) => p.kind === 'notebook-back')?.pageNumber || 619;
+      BOOK_PAGES.find((p) => p.kind === 'notebook-back')?.pageNumber || 225;
     const studyPlanPage =
-      BOOK_PAGES.find((p) => p.kind === 'study-plan')?.pageNumber || 620;
+      BOOK_PAGES.find((p) => p.kind === 'study-plan')?.pageNumber || 226;
     const realStoriesPage =
       BOOK_PAGES.find((p) => p.kind === 'novel-story')?.pageNumber || TOTAL_BOOK_PAGES;
     return {
       ch1Page,
+      vowelsThePage,
+      pronunciationPage,
+      funnyPostersPage,
+      visualAlbumPage,
       fastAndHiPage,
       doctorsPage,
+      bodyPartsPage,
+      grammarPage,
       sentencesPage,
       dictionaryPage,
       diaryPage,
@@ -480,22 +502,31 @@ export default function App() {
   }, []);
 
   const subjectStrip = useMemo(() => {
-    const findPage = (matcher: (p: (typeof BOOK_PAGES)[number]) => boolean, fallback: number) =>
-      BOOK_PAGES.find(matcher)?.pageNumber || fallback;
     return [
-      { label: 'Shuruat & Phonics', page: quickTargets.ch1Page, color: '#0284C7' },
-      { label: 'Fast & Dost Hi', page: quickTargets.fastAndHiPage, color: '#059669' },
-      { label: 'Home & Family', page: findPage((p) => p.partName.includes('Home') || p.chapterTitle.includes('Family'), 22), color: '#0D9488' },
-      { label: 'Doctors & Sabzi', page: quickTargets.doctorsPage, color: '#E11D48' },
-      { label: 'Body Parts', page: findPage((p) => p.kind === 'body-parts-guide', 45), color: '#F43F5E' },
-      { label: 'Daily Sentences', page: quickTargets.sentencesPage, color: '#4F46E5' },
-      { label: 'Grammar & Kahani', page: findPage((p) => p.partName.includes('Grammar'), 58), color: '#7C3AED' },
-      { label: 'A–Z Lughat', page: quickTargets.dictionaryPage, color: '#0891B2' },
-      { label: 'Daily Test', page: quickTargets.studyPlanPage, color: '#D97706' },
-      { label: 'Real Stories', page: quickTargets.realStoriesPage, color: '#15803D' },
-      { label: 'My Diary', page: quickTargets.diaryPage, color: '#9333EA' },
+      { label: 'Shuruat', page: quickTargets.ch1Page, dot: '#0284C7' },
+      { label: 'Vowels & The', page: quickTargets.vowelsThePage, dot: '#0D9488' },
+      { label: 'Pronunciation', page: quickTargets.pronunciationPage, dot: '#0369A1' },
+      { label: 'Funny Posters', page: quickTargets.funnyPostersPage, dot: '#E11D48' },
+      { label: 'Visual Album', page: quickTargets.visualAlbumPage, dot: '#D97706' },
+      { label: 'Fast & Dost Hi', page: quickTargets.fastAndHiPage, dot: '#059669' },
+      { label: 'Doctors & Body', page: quickTargets.doctorsPage, dot: '#F43F5E' },
+      { label: 'Daily Sentences', page: quickTargets.sentencesPage, dot: '#4F46E5' },
+      { label: 'Grammar', page: quickTargets.grammarPage, dot: '#7C3AED' },
+      { label: 'A–Z Lughat', page: quickTargets.dictionaryPage, dot: '#0891B2' },
+      { label: 'Daily Test', page: quickTargets.studyPlanPage, dot: '#EA580C' },
+      { label: 'Real Stories', page: quickTargets.realStoriesPage, dot: '#15803D' },
+      { label: 'My Diary', page: quickTargets.diaryPage, dot: '#9333EA' },
     ];
   }, [quickTargets]);
+
+  const activeSubjectPage = useMemo(() => {
+    const sorted = [...subjectStrip].sort((a, b) => a.page - b.page);
+    let best = sorted[0]?.page || 1;
+    for (const s of sorted) {
+      if (currentPage >= s.page) best = s.page;
+    }
+    return best;
+  }, [currentPage, subjectStrip]);
 
   const handleTopPageSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -511,10 +542,10 @@ export default function App() {
     : currentPage < TOTAL_BOOK_PAGES;
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#EAF5FF] via-[#F3FAF4] to-[#FEF8EE] dark:from-[#090E17] dark:via-[#0B1220] dark:to-[#0D1119] text-[#0F172A] dark:text-[#F8FAFC] transition-colors">
-      {/* 3-Zone Top Bar Contract */}
-      <header className="sticky top-0 z-30 h-14 border-b border-[#BAE6FD] dark:border-[#1E293B] bg-[#FFFCF5]/95 dark:bg-[#0F172A]/95 backdrop-blur-md">
-        <div className="max-w-[1440px] mx-auto h-full px-3 sm:px-8 flex items-center justify-between gap-2.5 sm:gap-5">
+    <div className="min-h-screen flex flex-col bg-[#F6F4EF] dark:bg-[#0B0F17] text-[#0F172A] dark:text-[#F8FAFC] transition-colors">
+      {/* Calm 3-Zone Top Bar */}
+      <header className="sticky top-0 z-30 h-14 border-b border-[#E2DDD2] dark:border-[#1E293B] bg-[#FFFCF5]/95 dark:bg-[#0F172A]/95 backdrop-blur-md">
+        <div className="max-w-[1440px] mx-auto h-full px-3 sm:px-8 flex items-center justify-between gap-2 sm:gap-4">
           {/* Zone 1: Single-line 3D Logo + Wordmark */}
           <button
             type="button"
@@ -525,7 +556,7 @@ export default function App() {
               src="/src/assets/images/speakup_3d_app_icon_1797245363053.jpg"
               alt="SpeakUp 3D Icon"
               referrerPolicy="no-referrer"
-              className="w-8 h-8 rounded-lg object-cover border border-[#0EA5E9]/60 shadow-sm shrink-0"
+              className="w-8 h-8 rounded-lg object-cover border border-[#CBD5E1] dark:border-[#334155] shadow-sm shrink-0"
             />
             <span>SpeakUp</span>
           </button>
@@ -536,10 +567,11 @@ export default function App() {
             className="hidden lg:flex items-center gap-5 text-sm font-medium text-[#475569] dark:text-[#94A3B8]"
           >
             {[
-              { label: 'Ch 1: Shuruat', page: quickTargets.ch1Page },
-              { label: 'Fast & Dost Hi', page: quickTargets.fastAndHiPage },
+              { label: 'Vowels & The', page: quickTargets.vowelsThePage },
+              { label: 'Pronunciation', page: quickTargets.pronunciationPage },
+              { label: 'Funny & Visual', page: quickTargets.funnyPostersPage },
               { label: 'Daily Test', page: quickTargets.studyPlanPage },
-              { label: 'A–Z Dictionary', page: quickTargets.dictionaryPage },
+              { label: 'A–Z Lughat', page: quickTargets.dictionaryPage },
               { label: 'Real Stories', page: quickTargets.realStoriesPage },
             ].map((nav) => (
               <button
@@ -553,15 +585,25 @@ export default function App() {
             ))}
           </nav>
 
-          {/* Zone 3: Master SpeakUp Hub + Direct Page Search + Fehrist */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Zone 3: Direct AI Friend Call + Hub + Page Search + Fehrist */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setFriendCallOpen(true)}
+              className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs sm:text-sm font-bold shadow-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <PhoneCall className="w-3.5 h-3.5" />
+              <span>AI Call</span>
+            </button>
+
             <button
               type="button"
               onClick={() => openHubWithCategory('speak')}
-              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 sm:px-4 py-1.5 rounded-xl bg-gradient-to-r from-[#0284C7] via-[#0D9488] to-[#059669] hover:brightness-105 text-white text-xs sm:text-sm font-bold shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs sm:text-sm font-semibold shadow-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Sparkles className="w-4 h-4 text-[#FDE047]" />
-              <span>All Tools Hub</span>
+              <Sparkles className="w-3.5 h-3.5 text-[#FDE047]" />
+              <span className="hidden xs:inline">All Tools Hub</span>
+              <span className="xs:hidden">Hub</span>
             </button>
 
             <form onSubmit={handleTopPageSearch} className="hidden sm:flex items-center gap-1">
@@ -573,12 +615,12 @@ export default function App() {
                 onChange={(e) => setPageSearchInput(e.target.value)}
                 placeholder={`1–${TOTAL_BOOK_PAGES}`}
                 aria-label="Search page number"
-                className="w-20 h-[38px] px-2.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-xs font-formula tabular-nums focus:outline-none focus:border-[#0284C7]"
+                className="w-20 h-[36px] px-2 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-xs font-formula tabular-nums focus:outline-none focus:border-[#0284C7]"
               />
               <button
                 type="submit"
                 aria-label="Jump to page number"
-                className="h-[38px] px-2.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#1E293B] hover:border-[#0284C7] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                className="h-[36px] px-2 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#1E293B] hover:border-[#0284C7] text-xs font-semibold inline-flex items-center cursor-pointer"
               >
                 <CornerDownLeft className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
               </button>
@@ -587,7 +629,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setIndexOpen(true)}
-              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 sm:px-3.5 py-1.5 rounded-lg bg-[#0F172A] dark:bg-[#1E293B] hover:bg-[#1E293B] text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#0F172A] dark:bg-[#1E293B] hover:bg-[#1E293B] text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <List className="w-4 h-4" />
               <span className="hidden sm:inline">Fehrist</span>
@@ -596,56 +638,41 @@ export default function App() {
         </div>
       </header>
 
-      {/* Vibrant Separate Subject Tabs Strip */}
-      <div className="border-b border-[#BAE6FD]/80 dark:border-[#1E293B] bg-[#FFFCF5]/90 dark:bg-[#0F172A]/90">
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-8 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
-          {subjectStrip.map((sub) => (
-            <button
-              key={sub.label}
-              type="button"
-              onClick={() => goToPage(sub.page)}
-              className="min-h-[32px] px-3 py-1 rounded-lg text-xs font-bold text-white whitespace-nowrap shrink-0 cursor-pointer shadow-xs hover:brightness-110 transition-all"
-              style={{ backgroundColor: sub.color }}
-            >
-              {sub.label}
-            </button>
-          ))}
+      {/* Clean Editorial Subject Strip */}
+      <div className="border-b border-[#E2DDD2] dark:border-[#1E293B] bg-[#FAF8F3] dark:bg-[#0D131F]">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-8 py-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          {subjectStrip.map((sub) => {
+            const isActive = activeSubjectPage === sub.page && currentPage > 2;
+            return (
+              <button
+                key={sub.label}
+                type="button"
+                onClick={() => goToPage(sub.page)}
+                className={`inline-flex items-center gap-1.5 min-h-[30px] px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  isActive
+                    ? 'bg-[#0F172A] dark:bg-[#F8FAFC] text-white dark:text-[#0F172A] border-[#0F172A] dark:border-[#F8FAFC] shadow-xs'
+                    : 'bg-white dark:bg-[#151B28] text-[#334155] dark:text-[#CBD5E1] border-[#DDD6C7] dark:border-[#263042] hover:border-[#0284C7]'
+                }`}
+              >
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{ backgroundColor: sub.dot }}
+                />
+                <span>{sub.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Book Reading Studio Controls Toolbar (below subject strip) */}
-      <div className="border-b border-[#CBD5E1] dark:border-[#1E293B] bg-[#F8FAFC]/85 dark:bg-[#111827]">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 py-1.5 flex items-center justify-between gap-3 overflow-x-auto no-scrollbar">
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setHighlightSilent((v) => !v)}
-              className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                highlightSilent
-                  ? 'bg-[#FEF2F2] dark:bg-[#4C1D24]/50 border-[#FECACA] dark:border-[#9F1239] text-[#DC2626] dark:text-[#FB7185]'
-                  : 'bg-white/80 dark:bg-[#1E293B] border-[#CBD5E1] dark:border-[#334155] text-[#475569] dark:text-[#94A3B8]'
-              }`}
-            >
-              Silent Color: {highlightSilent ? 'ON' : 'OFF'}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowTranslations((v) => !v)}
-              className={`inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                showTranslations
-                  ? 'bg-[#EFF6FF] dark:bg-[#172554] border-[#BFDBFE] dark:border-[#1E40AF] text-[#0284C7] dark:text-[#38BDF8]'
-                  : 'bg-white/80 dark:bg-[#1E293B] border-[#CBD5E1] dark:border-[#334155] text-[#475569] dark:text-[#94A3B8]'
-              }`}
-            >
-              {showTranslations ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-              <span>Roman Urdu: {showTranslations ? 'ON' : 'OFF'}</span>
-            </button>
-
+      {/* Streamlined Reading Controls Bar */}
+      <div className="border-b border-[#E2DDD2] dark:border-[#1E293B] bg-white/80 dark:bg-[#111827]/90">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-8 py-1.5 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setTutorModalOpen(true)}
-              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold border border-[#0284C7] bg-[#0284C7] hover:bg-[#0369A1] text-white whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[32px] px-2.5 py-1 rounded-md text-xs font-semibold border border-[#BAE6FD] dark:border-[#1E40AF] bg-[#F0F9FF] dark:bg-[#172554] text-[#0369A1] dark:text-[#38BDF8] whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Languages className="w-3.5 h-3.5" />
               <span>Translate &amp; Speak</span>
@@ -653,17 +680,8 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setFriendCallOpen(true)}
-              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg text-xs font-bold border border-[#059669] bg-gradient-to-r from-[#059669] to-[#10B981] hover:brightness-105 text-white whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
-            >
-              <PhoneCall className="w-3.5 h-3.5" />
-              <span>AI Friend Call</span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => setVoiceModalOpen(true)}
-              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold border border-[#A7F3D0] dark:border-[#065F46] bg-[#ECFDF5] dark:bg-[#064E3B] text-[#047857] dark:text-[#34D399] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[32px] px-2.5 py-1 rounded-md text-xs font-semibold border border-[#A7F3D0] dark:border-[#065F46] bg-[#ECFDF5] dark:bg-[#064E3B] text-[#047857] dark:text-[#34D399] whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Mic className="w-3.5 h-3.5" />
               <span>
@@ -677,85 +695,139 @@ export default function App() {
             <button
               type="button"
               onClick={() => setSpeechRate((r) => (r === 1 ? 0.75 : 1))}
-              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium border border-[#CBD5E1] dark:border-[#334155] bg-white/90 dark:bg-[#1E293B] text-[#0F172A] dark:text-[#E2E8F0] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[32px] px-2.5 py-1 rounded-md text-xs font-medium border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-[#E2E8F0] whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Volume2 className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
-              <span>{speechRate === 0.75 ? 'Slow 0.75x' : 'Normal 1x'}</span>
+              <span>{speechRate === 0.75 ? 'Slow 0.75x' : '1x'}</span>
             </button>
 
             <button
               type="button"
-              onClick={() => setRuledPaper((v) => !v)}
-              className={`hidden sm:inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                ruledPaper
-                  ? 'bg-white dark:bg-[#1E293B] border-[#94A3B8] dark:border-[#475569] text-[#0F172A] dark:text-[#FFFCF5]'
-                  : 'bg-transparent border-[#CBD5E1] dark:border-[#334155] text-[#475569] dark:text-[#94A3B8]'
-              }`}
+              onClick={() => openHubWithCategory('games')}
+              className="inline-flex items-center gap-1.5 min-h-[32px] px-2.5 py-1 rounded-md text-xs font-semibold border border-[#FDE68A] dark:border-[#92400E] bg-[#FFFBEB] dark:bg-[#451A03]/50 text-[#B45309] dark:text-[#FBBF24] whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <FileText className="w-3.5 h-3.5" />
-              <span>Copy Lines</span>
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Games &amp; Cricket</span>
             </button>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {isDesktop && (
-              <button
-                type="button"
-                onClick={() => setSpreadMode((v) => !v)}
-                className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium border border-[#CBD5E1] dark:border-[#334155] bg-white/90 dark:bg-[#1E293B] text-[#0F172A] dark:text-[#E2E8F0] whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Columns2 className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
-                <span>{spreadMode ? '2-Page Book' : '1-Page Copy'}</span>
-              </button>
-            )}
-
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => setPageSoundOn((v) => !v)}
-              aria-label="Toggle page flip sound"
-              className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white/90 dark:bg-[#1E293B] text-[#475569] dark:text-[#94A3B8] cursor-pointer"
+              onClick={() => setViewToolsOpen((v) => !v)}
+              className={`inline-flex items-center gap-1.5 min-h-[32px] px-2.5 py-1 rounded-md text-xs font-medium border whitespace-nowrap shrink-0 cursor-pointer ${
+                viewToolsOpen
+                  ? 'bg-[#0F172A] text-white border-[#0F172A] dark:bg-[#F8FAFC] dark:text-[#0F172A]'
+                  : 'bg-white dark:bg-[#1E293B] text-[#334155] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#334155]'
+              }`}
             >
-              {pageSoundOn ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Reading View</span>
             </button>
 
             <button
               type="button"
               onClick={() => setDarkMode((d) => !d)}
               aria-label="Toggle day or night paper mode"
-              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium border border-[#CBD5E1] dark:border-[#334155] bg-white/90 dark:bg-[#1E293B] text-[#0F172A] dark:text-[#E2E8F0] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[32px] px-2.5 py-1 rounded-md text-xs font-medium border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-[#E2E8F0] whitespace-nowrap shrink-0 cursor-pointer"
             >
               {darkMode ? <Sun className="w-3.5 h-3.5 text-[#FBBF24]" /> : <Moon className="w-3.5 h-3.5" />}
-              <span className="hidden sm:inline">{darkMode ? 'Day Paper' : 'Night Ink'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => openHubWithCategory('stories')}
-              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold border border-[#DDD6FE] dark:border-[#6D28D9] bg-[#F5F3FF] dark:bg-[#2E1065] text-[#6D28D9] dark:text-[#C4B5FD] whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Natural English</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => goToPage(quickTargets.studyPlanPage)}
-              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold border border-[#BFDBFE] dark:border-[#1E40AF] bg-[#EFF6FF] dark:bg-[#172554] text-[#0284C7] dark:text-[#38BDF8] whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <CalendarDays className="w-3.5 h-3.5" />
-              <span>Mission Day {studyDay}</span>
+              <span className="hidden sm:inline">{darkMode ? 'Day' : 'Night'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setApkModalOpen(true)}
-              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold border border-[#059669] bg-[#059669] hover:bg-[#047857] text-white whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[32px] px-2.5 py-1 rounded-md text-xs font-semibold border border-[#059669] bg-[#059669] hover:bg-[#047857] text-white whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Smartphone className="w-3.5 h-3.5" />
               <span>GitHub APK</span>
             </button>
           </div>
         </div>
+
+        {/* Expandable Secondary Reading View Controls */}
+        {viewToolsOpen && (
+          <div className="border-t border-[#E2DDD2] dark:border-[#1E293B] bg-[#FAF8F3] dark:bg-[#0F172A]">
+            <div className="max-w-[1440px] mx-auto px-3 sm:px-8 py-2 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setHighlightSilent((v) => !v)}
+                className={`min-h-[30px] px-2.5 py-1 rounded-md text-xs font-medium border cursor-pointer ${
+                  highlightSilent
+                    ? 'bg-[#FEF2F2] dark:bg-[#4C1D24]/50 border-[#FECACA] dark:border-[#9F1239] text-[#DC2626] dark:text-[#FB7185]'
+                    : 'bg-white dark:bg-[#1E293B] border-[#CBD5E1] dark:border-[#334155] text-[#475569] dark:text-[#94A3B8]'
+                }`}
+              >
+                Silent Color: {highlightSilent ? 'ON' : 'OFF'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowTranslations((v) => !v)}
+                className={`inline-flex items-center gap-1 min-h-[30px] px-2.5 py-1 rounded-md text-xs font-medium border cursor-pointer ${
+                  showTranslations
+                    ? 'bg-[#EFF6FF] dark:bg-[#172554] border-[#BFDBFE] dark:border-[#1E40AF] text-[#0284C7] dark:text-[#38BDF8]'
+                    : 'bg-white dark:bg-[#1E293B] border-[#CBD5E1] dark:border-[#334155] text-[#475569] dark:text-[#94A3B8]'
+                }`}
+              >
+                {showTranslations ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                <span>Roman Urdu: {showTranslations ? 'ON' : 'OFF'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setRuledPaper((v) => !v)}
+                className={`inline-flex items-center gap-1 min-h-[30px] px-2.5 py-1 rounded-md text-xs font-medium border cursor-pointer ${
+                  ruledPaper
+                    ? 'bg-white dark:bg-[#1E293B] border-[#94A3B8] text-[#0F172A] dark:text-[#FFFCF5]'
+                    : 'bg-transparent border-[#CBD5E1] dark:border-[#334155] text-[#475569] dark:text-[#94A3B8]'
+                }`}
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>Copy Lines: {ruledPaper ? 'ON' : 'OFF'}</span>
+              </button>
+
+              {isDesktop && (
+                <button
+                  type="button"
+                  onClick={() => setSpreadMode((v) => !v)}
+                  className="inline-flex items-center gap-1 min-h-[30px] px-2.5 py-1 rounded-md text-xs font-medium border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-[#E2E8F0] cursor-pointer"
+                >
+                  <Columns2 className="w-3.5 h-3.5 text-[#0284C7]" />
+                  <span>{spreadMode ? '2-Page Book' : '1-Page Copy'}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setPageSoundOn((v) => !v)}
+                className="inline-flex items-center gap-1 min-h-[30px] px-2.5 py-1 rounded-md text-xs font-medium border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-[#475569] dark:text-[#94A3B8] cursor-pointer"
+              >
+                {pageSoundOn ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+                <span>Flip Sound: {pageSoundOn ? 'ON' : 'OFF'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => goToPage(quickTargets.studyPlanPage)}
+                className="inline-flex items-center gap-1 min-h-[30px] px-2.5 py-1 rounded-md text-xs font-semibold border border-[#BFDBFE] dark:border-[#1E40AF] bg-[#EFF6FF] dark:bg-[#172554] text-[#0284C7] dark:text-[#38BDF8] cursor-pointer"
+              >
+                <CalendarDays className="w-3.5 h-3.5" />
+                <span>Mission Day {studyDay}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openHubWithCategory('stories')}
+                className="inline-flex items-center gap-1 min-h-[30px] px-2.5 py-1 rounded-md text-xs font-semibold border border-[#DDD6FE] dark:border-[#6D28D9] bg-[#F5F3FF] dark:bg-[#2E1065] text-[#6D28D9] dark:text-[#C4B5FD] cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Natural English &amp; Statuses</span>
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Main Tactile Physical Book Stage (Finger Swipe / Edge Tap Ready) */}

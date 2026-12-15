@@ -14,6 +14,7 @@ import {
   BOOK_PHONICS_PAGES,
   BOOK_STUDY_PLAN_END_PAGE,
 } from './bookPhonicsAndMistakes';
+import { BOOK_PRONUNCIATION_AND_FUN_PAGES } from './bookPronunciationAndFun';
 import { BOOK_REAL_STORIES_A } from './bookRealStoriesA';
 import { BOOK_REAL_STORIES_B } from './bookRealStoriesB';
 import { BOOK_ENCYCLOPEDIA_PAGES } from './bookSentenceEncyclopedia';
@@ -21,10 +22,11 @@ import { BOOK_SPEAKING_AND_FRIEND_HI_PAGES } from './bookSpeakingAndFriendHi';
 import type { BookPageData } from '../types/book';
 
 const RAW_ORDERED_PAGES: BookPageData[] = [
-  // LEVEL 1 (Sabse Pehle): Cover, Fehrist, Chapter 1 Shuruat, Zero Phonics & Silent Letters
+  // LEVEL 1 (Sabse Pehle): Cover, Fehrist, Chapter 1 Shuruat, Zero Phonics, Vowels/The/Pronunciation & Funny Posters
   ...BOOK_PART_1_PAGES.slice(0, 2),
   BOOK_CHAPTER_ONE_START_PAGE,
   ...BOOK_PHONICS_PAGES,
+  ...BOOK_PRONUNCIATION_AND_FUN_PAGES,
   ...BOOK_PART_1_PAGES.slice(2, 5),
 
   // LEVEL 2 (Bolna Shuru Karein): English Kaise Bolein, Fast English (Gonna/Wanna) & Kab Kya Bolna Hai?

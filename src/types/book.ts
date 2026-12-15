@@ -22,7 +22,58 @@ export type BookPageKind =
   | 'novel-story'
   | 'doctors-guide'
   | 'vegetables-guide'
-  | 'body-parts-guide';
+  | 'body-parts-guide'
+  | 'pronunciation-master'
+  | 'funny-posters-gallery';
+
+export interface PronunciationSoundCard {
+  word: string;
+  spokenAs: string;
+  ruleBadge: string;
+  romanMeaning: string;
+  whyRoman: string;
+  sampleSentence: string;
+  sampleRoman: string;
+}
+
+export interface PronunciationRuleSection {
+  id: string;
+  tabLabel: string;
+  levelTag: 'Basic' | 'Intermediate' | 'Advanced';
+  title: string;
+  romanExplanation: string;
+  formulaRule: string;
+  cards: PronunciationSoundCard[];
+}
+
+export interface PronunciationQuizItem {
+  id: string;
+  questionRoman: string;
+  options: string[];
+  correctIndex: number;
+  explainRoman: string;
+}
+
+export interface FunnyPosterCard {
+  id: string;
+  tag: string;
+  wrongLiteral: string;
+  funnyImageNote: string;
+  realEnglish: string;
+  spokenAs: string;
+  romanMeaning: string;
+  whyTipRoman: string;
+}
+
+export interface VisualAlbumItem {
+  id: string;
+  category: string;
+  english: string;
+  spokenAs: string;
+  romanUrdu: string;
+  sampleSentence: string;
+  sampleRoman: string;
+}
 
 export interface BodyPartItem {
   id: string;
@@ -221,6 +272,30 @@ export interface BookPageData {
   doctorSpecialists?: DoctorSpecialistItem[];
   vegetablesList?: VegetableItem[];
   bodyPartsList?: BodyPartItem[];
+  pronunciationMaster?: {
+    heroImage?: string;
+    heroCaptionRoman?: string;
+    vowelSummaryRoman?: string;
+    theRuleSummaryRoman?: string;
+    sections: PronunciationRuleSection[];
+    quickQuiz?: PronunciationQuizItem[];
+  };
+  funnyGallery?: {
+    posters: Array<{
+      image: string;
+      title: string;
+      captionRoman: string;
+    }>;
+    funnyCards?: FunnyPosterCard[];
+    visualAlbumItems?: VisualAlbumItem[];
+    tongueTwisters?: Array<{
+      id: string;
+      level: string;
+      english: string;
+      romanMeaning: string;
+      tipRoman: string;
+    }>;
+  };
 }
 
 export interface NovelLine {

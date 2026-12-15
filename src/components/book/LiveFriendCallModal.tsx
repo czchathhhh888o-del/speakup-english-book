@@ -12,7 +12,8 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { apiUrl } from '../../lib/apiBase';
+import { safeFetchJson } from '../../lib/apiBase';
+import { buildOfflineFriendCallReply } from '../../lib/offlineFriendEngine';
 import {
   compareSpokenSentence,
   isSpeechRecognitionSupported,
@@ -296,19 +297,23 @@ export const LiveFriendCallModal: React.FC<LiveFriendCallModalProps> = ({
               reader.onerror = () => reject(new Error('Audio read error'));
               reader.readAsDataURL(blob);
             });
-            const res = await fetch(apiUrl('/api/ai/transcribe'), {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                audioBase64: dataUrl,
-                mimeType: blob.type || 'audio/webm',
-              }),
-            });
-            const data = (await res.json()) as { transcript?: string; error?: string };
-            if (!res.ok || !data.transcript) {
-              throw new Error(data.error || 'Aawaz samajh nahi aayi — dubara bolein.');
+            const result = await safeFetchJson<{ transcript?: string; error?: string }>(
+              '/api/ai/transcribe',
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  audioBase64: dataUrl,
+                  mimeType: blob.type || 'audio/webm',
+                }),
+              }
+            );
+            if (!result.ok || !result.data?.transcript) {
+              throw new Error(
+                result.error || 'Aawaz samajh nahi aayi — dubara bolein ya neeche type karein.'
+              );
             }
-            onCapturedText(data.transcript);
+            onCapturedText(result.data.transcript);
           } catch (err) {
             setCallError(err instanceof Error ? err.message : 'Voice upload error');
             setPhase('idle');
@@ -390,17 +395,7 @@ export const LiveFriendCallModal: React.FC<LiveFriendCallModalProps> = ({
     setTurns(updatedTurns);
 
     try {
-      const res = await fetch(apiUrl('/api/ai/friend-call'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mood: moodId,
-          userMessage: clean,
-          history: updatedTurns.map((t) => ({ role: t.role, text: t.text })),
-        }),
-      });
-
-      const data = (await res.json()) as {
+      const result = await safeFetchJson<{
         hasMistake?: boolean;
         fluencyScore?: number;
         mistakeFoundRoman?: string;
@@ -411,36 +406,76 @@ export const LiveFriendCallModal: React.FC<LiveFriendCallModalProps> = ({
         friendReplyRoman?: string;
         quickHints?: FriendCallHint[];
         error?: string;
-      };
+      }>('/api/ai/friend-call', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mood: moodId,
+          userMessage: clean,
+          history: updatedTurns.map((t) => ({ role: t.role, text: t.text })),
+        }),
+      });
 
-      if (!res.ok || !data.friendReplyEnglish) {
-        throw new Error(data.error || 'AI friend abhi jawab nahi de saka.');
+      const liveData = result.data;
+      if (result.ok && liveData?.friendReplyEnglish) {
+        const aiTurn: FriendCallTurn = {
+          id: `ai-${Date.now()}`,
+          role: 'ai',
+          text: liveData.friendReplyEnglish,
+          roman: liveData.friendReplyRoman,
+          hasMistake: Boolean(liveData.hasMistake),
+          fluencyScore:
+            typeof liveData.fluencyScore === 'number' ? liveData.fluencyScore : undefined,
+          mistakeFoundRoman: liveData.mistakeFoundRoman,
+          sayThisInstead: liveData.sayThisInstead,
+          sayThisInsteadSpoken: liveData.sayThisInsteadSpoken,
+          spokenCoachTip: liveData.spokenCoachTip,
+        };
+
+        setTurns((prev) => [...prev, aiTurn]);
+        if (Array.isArray(liveData.quickHints) && liveData.quickHints.length > 0) {
+          setHints(liveData.quickHints);
+        }
+        onPracticeSuccess?.(liveData.sayThisInstead || clean);
+
+        const spokenFull =
+          speakCorrectionsAloud && liveData.hasMistake && liveData.spokenCoachTip
+            ? `${liveData.spokenCoachTip} Now, ${liveData.friendReplyEnglish}`
+            : liveData.friendReplyEnglish;
+
+        speakTurnAndListen(spokenFull);
+        return;
+      }
+
+      // Graceful Offline/Unpublished Local Coach Fallback so the call NEVER gets stuck
+      const offline = buildOfflineFriendCallReply(clean, updatedTurns.length);
+      if (result.error) {
+        setCallError(
+          result.isHtmlOrUnpublished
+            ? 'Live AI cloud server abhi Publish nahi hua (ya purani APK hai) — Smart Offline Dost mode mein baat jari hai.'
+            : `${result.error} — Smart Offline Dost mode chal raha hai.`
+        );
       }
 
       const aiTurn: FriendCallTurn = {
         id: `ai-${Date.now()}`,
         role: 'ai',
-        text: data.friendReplyEnglish,
-        roman: data.friendReplyRoman,
-        hasMistake: Boolean(data.hasMistake),
-        fluencyScore: typeof data.fluencyScore === 'number' ? data.fluencyScore : undefined,
-        mistakeFoundRoman: data.mistakeFoundRoman,
-        sayThisInstead: data.sayThisInstead,
-        sayThisInsteadSpoken: data.sayThisInsteadSpoken,
-        spokenCoachTip: data.spokenCoachTip,
+        text: offline.friendReplyEnglish,
+        roman: offline.friendReplyRoman,
+        hasMistake: offline.hasMistake,
+        fluencyScore: offline.fluencyScore,
+        mistakeFoundRoman: offline.mistakeFoundRoman,
+        sayThisInstead: offline.sayThisInstead,
+        sayThisInsteadSpoken: offline.sayThisInsteadSpoken,
+        spokenCoachTip: offline.spokenCoachTip,
       };
-
       setTurns((prev) => [...prev, aiTurn]);
-      if (Array.isArray(data.quickHints) && data.quickHints.length > 0) {
-        setHints(data.quickHints);
-      }
-      onPracticeSuccess?.(data.sayThisInstead || clean);
-
+      setHints(offline.quickHints);
+      onPracticeSuccess?.(offline.sayThisInstead || clean);
       const spokenFull =
-        speakCorrectionsAloud && data.hasMistake && data.spokenCoachTip
-          ? `${data.spokenCoachTip} Now, ${data.friendReplyEnglish}`
-          : data.friendReplyEnglish;
-
+        speakCorrectionsAloud && offline.hasMistake && offline.spokenCoachTip
+          ? `${offline.spokenCoachTip} Now, ${offline.friendReplyEnglish}`
+          : offline.friendReplyEnglish;
       speakTurnAndListen(spokenFull);
     } catch (err) {
       setCallError(err instanceof Error ? err.message : 'Connection error');
