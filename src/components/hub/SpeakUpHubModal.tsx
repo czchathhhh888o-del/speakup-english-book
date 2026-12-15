@@ -23,6 +23,7 @@ interface SpeakUpHubModalProps {
   completedDaysCount: number;
   onPracticeSuccess?: (sentence: string) => void;
   initialCategory?: HubCategory;
+  onOpenFriendCall?: () => void;
 }
 
 export const SpeakUpHubModal: React.FC<SpeakUpHubModalProps> = ({
@@ -34,6 +35,7 @@ export const SpeakUpHubModal: React.FC<SpeakUpHubModalProps> = ({
   completedDaysCount,
   onPracticeSuccess,
   initialCategory = 'speak',
+  onOpenFriendCall,
 }) => {
   const [category, setCategory] = useState<HubCategory>(initialCategory);
 
@@ -115,7 +117,11 @@ export const SpeakUpHubModal: React.FC<SpeakUpHubModalProps> = ({
         {/* Scrollable Active Suite */}
         <div className="flex-1 overflow-y-auto book-scroll p-4 sm:p-6">
           {category === 'speak' && (
-            <SpeakTab speechRate={speechRate} onPracticeSuccess={onPracticeSuccess} />
+            <SpeakTab
+              speechRate={speechRate}
+              onPracticeSuccess={onPracticeSuccess}
+              onOpenFriendCall={onOpenFriendCall}
+            />
           )}
           {category === 'tools' && <ToolsTab speechRate={speechRate} />}
           {category === 'stories' && <StoriesAudioTab speechRate={speechRate} />}

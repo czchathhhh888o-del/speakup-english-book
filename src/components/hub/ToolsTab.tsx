@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { generate12Tenses, SOS_CATEGORIES } from '../../data/speakUpHubData';
+import { apiUrl } from '../../lib/apiBase';
 import { speakEnglish, startEnglishSpeechCheck } from '../../lib/speechEngine';
 
 interface ToolsTabProps {
@@ -80,7 +81,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({ speechRate }) => {
     if (!query || transLoading) return;
     setTransLoading(true);
     try {
-      const res = await fetch('/api/ai/assistant', {
+      const res = await fetch(apiUrl('/api/ai/assistant'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode: 'two-way', input: query }),
@@ -117,7 +118,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({ speechRate }) => {
     if (!clean || replyLoading) return;
     setReplyLoading(true);
     try {
-      const res = await fetch('/api/ai/assistant', {
+      const res = await fetch(apiUrl('/api/ai/assistant'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode: 'reply-helper', input: clean }),
@@ -162,7 +163,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({ speechRate }) => {
     setScanLoading(true);
     setScanError('');
     try {
-      const res = await fetch('/api/ai/scan-image', {
+      const res = await fetch(apiUrl('/api/ai/scan-image'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ imageDataUrl: dataUrl, focusQuestion: scanFocus }),

@@ -4,7 +4,9 @@ import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './index.css';
 
-if ('serviceWorker' in navigator) {
+import { isStandaloneApkOrigin } from './lib/apiBase';
+
+if ('serviceWorker' in navigator && !isStandaloneApkOrigin()) {
   registerSW({
     immediate: true,
     onNeedReload() {

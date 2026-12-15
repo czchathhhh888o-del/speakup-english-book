@@ -23,6 +23,7 @@ import {
   RAPID_FIRE_QUESTIONS,
   WORD_FAMILIES,
 } from '../../data/speakUpHubData';
+import { apiUrl } from '../../lib/apiBase';
 import { speakEnglish } from '../../lib/speechEngine';
 
 interface GamesTrackTabProps {
@@ -150,7 +151,7 @@ export const GamesTrackTab: React.FC<GamesTrackTabProps> = ({
     if (!clean || diaryLoading) return;
     setDiaryLoading(true);
     try {
-      const res = await fetch('/api/ai/assistant', {
+      const res = await fetch(apiUrl('/api/ai/assistant'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode: 'diary-check', input: clean }),

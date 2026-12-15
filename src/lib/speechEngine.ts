@@ -1,3 +1,5 @@
+import { apiUrl } from './apiBase';
+
 export type NaturalVoiceId = 'Charon' | 'Kore' | 'Fenrir' | 'Zephyr' | 'Puck';
 export type SpeechEngineMode = 'natural' | 'device';
 
@@ -214,7 +216,7 @@ async function fetchNaturalTtsBuffer(
     return cached;
   }
 
-  const res = await fetch('/api/tts', {
+  const res = await fetch(apiUrl('/api/tts'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text, voiceName, rate }),
@@ -402,13 +404,9 @@ export function speakEnglish(text: string, rate: 0.75 | 1 = 1, onEnd?: () => voi
   const token = playbackToken;
 
   const mode = getSpeechEngineMode();
-  const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
 
-  if (mode === 'device' || !isOnline) {
-    const notice = !isOnline
-      ? 'Internet band hai — offline device voice chal rahi hai.'
-      : null;
-    speakViaDeviceFallback(cleanText, rate, token, notice, onEnd);
+  if (mode === 'device') {
+    speakViaDeviceFallback(cleanText, rate, token, null, onEnd);
     return;
   }
 
@@ -484,13 +482,11 @@ export function speakEnglish(text: string, rate: 0.75 | 1 = 1, onEnd?: () => voi
         return;
       }
       activeFetchController = null;
-      speakViaDeviceFallback(
-        cleanText,
-        rate,
-        token,
-        'Offline device voice chal rahi hai.',
-        onEnd
-      );
+      const offlineNotice =
+        typeof navigator !== 'undefined' && navigator.onLine === false
+          ? 'Internet band hai — built-in phone voice chal rahi hai.'
+          : null;
+      speakViaDeviceFallback(cleanText, rate, token, offlineNotice, onEnd);
     }
   })();
 }

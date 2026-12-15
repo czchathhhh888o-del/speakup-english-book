@@ -13,6 +13,7 @@ import {
   List,
   Mic,
   Moon,
+  PhoneCall,
   Smartphone,
   Sparkles,
   Sun,
@@ -22,6 +23,7 @@ import {
 import { ApkInstallModal, OfflineStatusBanner } from './components/book/ApkInstallModal';
 import { BookPageView } from './components/book/BookPageView';
 import { ChapterIndexDrawer } from './components/book/ChapterIndexDrawer';
+import { LiveFriendCallModal } from './components/book/LiveFriendCallModal';
 import { PocketTutorModal } from './components/book/PocketTutorModal';
 import { SpeakingStatusBar, VoiceSettingsModal } from './components/book/VoiceSettingsModal';
 import { WordInspectorBar } from './components/book/WordInspectorBar';
@@ -120,6 +122,7 @@ export default function App() {
   const [apkModalOpen, setApkModalOpen] = useState(false);
   const [voiceModalOpen, setVoiceModalOpen] = useState(false);
   const [tutorModalOpen, setTutorModalOpen] = useState(false);
+  const [friendCallOpen, setFriendCallOpen] = useState(false);
   const [hubOpen, setHubOpen] = useState(false);
   const [hubInitialCat, setHubInitialCat] = useState<HubCategory>('speak');
   const [pageSearchInput, setPageSearchInput] = useState('');
@@ -650,6 +653,15 @@ export default function App() {
 
             <button
               type="button"
+              onClick={() => setFriendCallOpen(true)}
+              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg text-xs font-bold border border-[#059669] bg-gradient-to-r from-[#059669] to-[#10B981] hover:brightness-105 text-white whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+            >
+              <PhoneCall className="w-3.5 h-3.5" />
+              <span>AI Friend Call</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setVoiceModalOpen(true)}
               className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold border border-[#A7F3D0] dark:border-[#065F46] bg-[#ECFDF5] dark:bg-[#064E3B] text-[#047857] dark:text-[#34D399] whitespace-nowrap shrink-0 cursor-pointer"
             >
@@ -835,6 +847,7 @@ export default function App() {
                       onJumpToPage={(p) => goToPage(p)}
                       onNextPage={handleNext}
                       onOpenHub={openHubWithCategory}
+                      onOpenFriendCall={() => setFriendCallOpen(true)}
                     />
                     {/* Book Spine Inner Crease Shadow */}
                     <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-black/14 via-black/5 to-transparent dark:from-black/45" />
@@ -875,6 +888,7 @@ export default function App() {
                           onJumpToPage={(p) => goToPage(p)}
                           onNextPage={handleNext}
                           onOpenHub={openHubWithCategory}
+                          onOpenFriendCall={() => setFriendCallOpen(true)}
                         />
                         <div className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-black/14 via-black/5 to-transparent dark:from-black/45" />
                       </>
@@ -1051,6 +1065,7 @@ export default function App() {
                       onJumpToPage={(p) => goToPage(p)}
                       onNextPage={handleNext}
                       onOpenHub={openHubWithCategory}
+                      onOpenFriendCall={() => setFriendCallOpen(true)}
                     />
 
                     {/* Spine binding shadow on left edge of open page */}
@@ -1216,6 +1231,18 @@ export default function App() {
         completedDaysCount={completedStudyDays.length}
         onPracticeSuccess={markSentencePracticed}
         initialCategory={hubInitialCat}
+        onOpenFriendCall={() => {
+          setHubOpen(false);
+          setFriendCallOpen(true);
+        }}
+      />
+
+      {/* Live AI Best Friend Voice Call + Mistake Correction Modal */}
+      <LiveFriendCallModal
+        isOpen={friendCallOpen}
+        speechRate={speechRate}
+        onPracticeSuccess={markSentencePracticed}
+        onClose={() => setFriendCallOpen(false)}
       />
 
       {/* Floating Now-Speaking Bar + Offline Status Toast */}

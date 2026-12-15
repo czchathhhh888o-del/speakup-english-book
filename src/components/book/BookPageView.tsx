@@ -8,6 +8,7 @@ import {
   ChevronUp,
   MessageCircle,
   Mic,
+  PhoneCall,
   Sparkles,
   Trash2,
   Volume2,
@@ -55,6 +56,7 @@ interface BookPageViewProps {
   onJumpToPage: (pageNumber: number) => void;
   onNextPage: () => void;
   onOpenHub?: (category?: 'speak' | 'tools' | 'stories' | 'games') => void;
+  onOpenFriendCall?: () => void;
 }
 
 function getSubjectTheme(partName: string): {
@@ -127,6 +129,7 @@ export const BookPageView: React.FC<BookPageViewProps> = ({
   onJumpToPage,
   onNextPage,
   onOpenHub,
+  onOpenFriendCall,
 }) => {
   const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>({});
   const [activeToneByQa, setActiveToneByQa] = useState<Record<string, number>>({});
@@ -199,6 +202,17 @@ export const BookPageView: React.FC<BookPageViewProps> = ({
                 <span>Kitab Kholein (Open Book)</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
+
+              {onOpenFriendCall && (
+                <button
+                  type="button"
+                  onClick={onOpenFriendCall}
+                  className="inline-flex items-center gap-2 min-h-[46px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#059669] to-[#10B981] hover:brightness-105 text-white text-sm font-bold transition-all cursor-pointer shadow-md"
+                >
+                  <PhoneCall className="w-4 h-4" />
+                  <span>AI Friend Call (Live Voice)</span>
+                </button>
+              )}
 
               {onOpenHub && (
                 <button

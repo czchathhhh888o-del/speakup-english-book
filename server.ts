@@ -20,6 +20,16 @@ const PORT = Number(process.env.PORT) || 3000;
 
 const app = express();
 app.set('trust proxy', 1);
+app.use('/api', (req: Request, res: Response, next) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+  next();
+});
 app.use(express.json({ limit: '20mb' }));
 
 const ANDROID_PACKAGE_NAME =
@@ -1475,6 +1485,217 @@ The learner is an Urdu/Hindi speaker practicing natural spoken English (might wr
     res.json(fallbackByScenario[scenario] || fallbackByScenario.shop);
   } catch {
     res.status(503).json({ error: 'Roleplay abhi connect nahi ho saka — dobara koshish karein.' });
+  }
+});
+
+// Transcribe spoken voice clips (Android WebView / MediaRecorder fallback via gemini-3.5-transcribe)
+app.post('/api/ai/transcribe', async (req: Request, res: Response) => {
+  try {
+    const body = (req.body || {}) as { audioBase64?: unknown; mimeType?: unknown };
+    const rawAudio = typeof body.audioBase64 === 'string' ? body.audioBase64.trim() : '';
+    const mimeType = typeof body.mimeType === 'string' && body.mimeType.startsWith('audio/')
+      ? body.mimeType.split(';')[0].trim()
+      : 'audio/webm';
+
+    const base64Data = rawAudio.includes('base64,') ? rawAudio.split('base64,')[1] : rawAudio;
+    if (!base64Data || base64Data.length < 100) {
+      res.status(400).json({ error: 'Aawaz record nahi hui — mic ke qareeb bolein.' });
+      return;
+    }
+
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+    if (!apiKey) {
+      res.status(503).json({ error: 'AI key configured nahi hai — Settings > Secrets check karein.' });
+      return;
+    }
+
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        timeout: 12000,
+        headers: { 'User-Agent': 'aistudio-build' },
+      },
+    });
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-3.5-transcribe',
+      contents: {
+        parts: [
+          {
+            inlineData: {
+              mimeType,
+              data: base64Data,
+            },
+          },
+          {
+            text: 'Transcribe the speaker audio accurately into English text (keep any mixed Roman Urdu words faithfully if spoken). Return only the spoken words.',
+          },
+        ],
+      },
+    });
+
+    const transcript = (response.text || '').trim();
+    if (!transcript) {
+      res.status(422).json({ error: 'Aawaz saaf samajh nahi aayi — dubara bolein.' });
+      return;
+    }
+
+    res.json({ transcript });
+  } catch (err) {
+    res.status(503).json({
+      error: extractCleanErrorMessage(err) || 'Voice transcribe karne mein rukawat aayi.',
+    });
+  }
+});
+
+// Real-Life AI Best Friend Live Voice Call + Mistake Catcher & Corrector
+app.post('/api/ai/friend-call', async (req: Request, res: Response) => {
+  try {
+    const body = (req.body || {}) as {
+      mood?: unknown;
+      userMessage?: unknown;
+      history?: unknown;
+    };
+    const mood = typeof body.mood === 'string' ? body.mood.trim().slice(0, 60) : 'best-friend';
+    const userMessage = typeof body.userMessage === 'string' ? body.userMessage.trim().slice(0, 600) : '';
+    const history = Array.isArray(body.history) ? body.history.slice(-10) : [];
+
+    if (!userMessage) {
+      res.status(400).json({ error: 'Pehle apni baat bolein ya likhein.' });
+      return;
+    }
+
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+    if (!apiKey) {
+      res.status(503).json({ error: 'AI Voice Friend ke liye GEMINI_API_KEY missing hai.' });
+      return;
+    }
+
+    const moodPrompts: Record<string, string> = {
+      'best-friend':
+        'You are Zain, the learner’s close real-life best friend on a voice phone call. Chat warmly like real buddies: ask where they are right now, how they are doing today, what they are doing, whether they are going anywhere later, who they are hanging out with, what they ate, etc.',
+      morning:
+        'You are Zain, a cheerful real-life friend calling in the morning. Ask if they slept well, what their mood is, what they plan to do today, and chat casually.',
+      hangout:
+        'You are Zain, a fun real-life friend planning an outing or tea hangout. Ask if they are free today, where they want to go, what happened earlier today, and keep the energy lively.',
+      'life-work':
+        'You are Zain, a supportive real-life friend catching up about work, daily routine, family, and goals. Ask relatable everyday questions and encourage them.',
+    };
+
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        timeout: 12000,
+        headers: { 'User-Agent': 'aistudio-build' },
+      },
+    });
+
+    const historyText = history
+      .map((m: unknown) => {
+        const item = m as { role?: unknown; text?: unknown };
+        return `${item.role === 'user' ? 'Friend (Learner)' : 'Zain (You)'}: ${String(item.text || '').slice(0, 220)}`;
+      })
+      .join('\n');
+
+    const friendSchema = {
+      type: Type.OBJECT,
+      properties: {
+        hasMistake: {
+          type: Type.BOOLEAN,
+          description: 'True if the learner made any grammar, tense, preposition, article, word-order, or mixed-Urdu mistake; false if natural and correct.',
+        },
+        fluencyScore: {
+          type: Type.INTEGER,
+          description: 'Integer fluency & accuracy score from 1 to 100.',
+        },
+        mistakeFoundRoman: {
+          type: Type.STRING,
+          description: 'Clear, friendly Roman Urdu explanation of the exact mistake and rule (or praise in Roman Urdu if hasMistake is false).',
+        },
+        sayThisInstead: {
+          type: Type.STRING,
+          description: 'The exact natural, spoken English sentence the learner should say instead (or the polished best-friend phrasing if already correct).',
+        },
+        sayThisInsteadSpoken: {
+          type: Type.STRING,
+          description: 'Easy phonetic guide in Roman letters showing how to pronounce sayThisInstead smoothly.',
+        },
+        spokenCoachTip: {
+          type: Type.STRING,
+          description: 'If hasMistake is true: a short, encouraging 1-sentence English coaching tip spoken aloud on the call, e.g. "Quick tip bro: instead of that, say: I am at home right now." Empty string if hasMistake is false.',
+        },
+        friendReplyEnglish: {
+          type: Type.STRING,
+          description: 'Zain’s warm, natural, real-life best friend response (1-2 short punchy spoken sentences) ALWAYS ending with a natural follow-up question like a real phone call.',
+        },
+        friendReplyRoman: {
+          type: Type.STRING,
+          description: 'Accurate, natural Roman Urdu translation of friendReplyEnglish.',
+        },
+        quickHints: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              english: { type: Type.STRING },
+              roman: { type: Type.STRING },
+            },
+            required: ['english', 'roman'],
+          },
+          description: '2 short natural English replies the learner could say next.',
+        },
+      },
+      required: [
+        'hasMistake',
+        'fluencyScore',
+        'mistakeFoundRoman',
+        'sayThisInstead',
+        'sayThisInsteadSpoken',
+        'spokenCoachTip',
+        'friendReplyEnglish',
+        'friendReplyRoman',
+        'quickHints',
+      ],
+    };
+
+    const systemInstruction = `${moodPrompts[mood] || moodPrompts['best-friend']}
+IMPORTANT RULES:
+1. Talk 100% like a real human friend on an actual phone call — casual, warm, curious, never robotic or textbook-stiff. Keep friendReplyEnglish natural and concise (1–2 short sentences) and ALWAYS end with a genuine friend question ("Where are you right now?", "Are you heading out anywhere today?", "What did you eat?", "How's everything at home?", etc.) so the call feels alive.
+2. Carefully inspect the learner's latest line for ANY English mistake (wrong tense like "I go yesterday", missing "to/at/in/a/the", wrong verb "is/am/are", broken phrasing, or Urdu words). Even if you understand them, NEVER skip real mistakes — catch them kindly in mistakeFoundRoman (Roman Urdu) and give the exact clean natural sentence in sayThisInstead!
+3. If their sentence was completely correct and natural, set hasMistake to false, praise them warmly in Roman Urdu, keep spokenCoachTip empty, and keep sayThisInstead as a super natural phrasing.`;
+
+    let lastErr: unknown;
+    for (const modelName of ['gemini-4-hydrogen', 'gemini-3.5-flash-lite']) {
+      try {
+        const response = await ai.models.generateContent({
+          model: modelName,
+          contents: `${historyText ? `${historyText}\n` : ''}Friend (Learner) just spoke: "${userMessage}"`,
+          config: {
+            abortSignal: AbortSignal.timeout(11000),
+            systemInstruction,
+            ...(modelName === 'gemini-4-hydrogen'
+              ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+              : {}),
+            responseMimeType: 'application/json',
+            responseSchema: friendSchema,
+          },
+        });
+
+        const parsed = JSON.parse((response.text || '{}').trim()) as Record<string, unknown>;
+        if (typeof parsed.friendReplyEnglish === 'string' && parsed.friendReplyEnglish.trim()) {
+          res.json(parsed);
+          return;
+        }
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+
+    res.status(503).json({
+      error: extractCleanErrorMessage(lastErr) || 'AI dost abhi call par connect nahi ho saka — dubara try karein.',
+    });
+  } catch (err) {
+    res.status(500).json({ error: extractCleanErrorMessage(err) });
   }
 });
 

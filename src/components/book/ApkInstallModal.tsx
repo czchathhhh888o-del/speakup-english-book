@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { useOnlineStatus, usePWAInstall } from '../../hooks/usePWAInstall';
+import { apiUrl } from '../../lib/apiBase';
 
 interface ApkInstallModalProps {
   isOpen: boolean;
@@ -100,7 +101,7 @@ export const ApkInstallModal: React.FC<ApkInstallModalProps> = ({
   const fetchBuildStatus = async (owner: string, repo: string, token: string) => {
     setStatusLoading(true);
     try {
-      const res = await fetch('/api/github-apk-status', {
+      const res = await fetch(apiUrl('/api/github-apk-status'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ owner, repo, token }),
@@ -188,7 +189,7 @@ export const ApkInstallModal: React.FC<ApkInstallModalProps> = ({
 
     try {
       // Stage 1: Verify token & create repo (~1-2 seconds)
-      const prepRes = await fetch('/api/github-prep', {
+      const prepRes = await fetch(apiUrl('/api/github-prep'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -207,7 +208,7 @@ export const ApkInstallModal: React.FC<ApkInstallModalProps> = ({
 
       // Stage 2: Fast packfile upload of active Bolo files (~4-8 seconds)
       setPushStage('upload');
-      const res = await fetch('/api/push-to-github', {
+      const res = await fetch(apiUrl('/api/push-to-github'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -248,7 +249,7 @@ export const ApkInstallModal: React.FC<ApkInstallModalProps> = ({
     setDownloadLoading(true);
     setPushError('');
     try {
-      const res = await fetch('/api/github-apk-download', {
+      const res = await fetch(apiUrl('/api/github-apk-download'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

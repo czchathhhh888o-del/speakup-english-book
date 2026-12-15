@@ -315,7 +315,7 @@ export const SpeakingStatusBar: React.FC = () => {
               {state.status === 'loading'
                 ? 'Real voice tayyar ho rahi hai...'
                 : state.usingFallback
-                  ? 'Offline voice bol rahi hai'
+                  ? 'Phone built-in voice bol rahi hai'
                   : 'Real human voice bol rahi hai'}
             </p>
             <p className="text-[11px] text-white/80 truncate">

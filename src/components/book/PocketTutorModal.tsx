@@ -9,6 +9,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
+import { apiUrl } from '../../lib/apiBase';
 import { speakEnglish } from '../../lib/speechEngine';
 import { SilentText } from './SilentText';
 
@@ -76,7 +77,7 @@ export const PocketTutorModal: React.FC<PocketTutorModalProps> = ({
     setPracticedKey(null);
 
     try {
-      const res = await fetch('/api/tutor', {
+      const res = await fetch(apiUrl('/api/tutor'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query: clean }),

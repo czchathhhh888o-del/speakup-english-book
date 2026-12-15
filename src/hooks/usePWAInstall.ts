@@ -98,13 +98,52 @@ export function useOnlineStatus() {
   );
 
   useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
+    let cancelled = false;
+
+    const verifyConnectivity = async () => {
+      if (typeof navigator !== 'undefined' && navigator.onLine) {
+        if (!cancelled) setIsOnline(true);
+        return;
+      }
+      // Android WebView (especially in APKs) can misreport navigator.onLine as false while mobile data is ON.
+      // Verify real reachability before showing any offline warning.
+      try {
+        await fetch('https://www.gstatic.com/generate_204', {
+          method: 'HEAD',
+          mode: 'no-cors',
+          cache: 'no-store',
+          signal: AbortSignal.timeout(3500),
+        });
+        if (!cancelled) setIsOnline(true);
+      } catch {
+        if (!cancelled) setIsOnline(false);
+      }
+    };
+
+    const handleOnline = () => {
+      if (!cancelled) setIsOnline(true);
+    };
+    const handleOffline = () => {
+      void verifyConnectivity();
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void verifyConnectivity();
+      }
+    };
+
+    void verifyConnectivity();
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
+    window.addEventListener('focus', handleVisibility);
+    document.addEventListener('visibilitychange', handleVisibility);
+
     return () => {
+      cancelled = true;
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('focus', handleVisibility);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, []);
 

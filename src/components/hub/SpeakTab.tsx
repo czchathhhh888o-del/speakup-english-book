@@ -16,6 +16,7 @@ import {
   MOUTH_GUIDES,
   SHADOWING_DRILLS,
 } from '../../data/speakUpHubData';
+import { apiUrl } from '../../lib/apiBase';
 import {
   compareSpokenSentence,
   speakEnglish,
@@ -25,6 +26,7 @@ import {
 interface SpeakTabProps {
   speechRate: 0.75 | 1;
   onPracticeSuccess?: (sentence: string) => void;
+  onOpenFriendCall?: () => void;
 }
 
 type SpeakTool = 'shadow' | 'mouth' | 'mistakes' | 'roleplay';
@@ -95,7 +97,11 @@ const SCENARIOS = [
   },
 ];
 
-export const SpeakTab: React.FC<SpeakTabProps> = ({ speechRate, onPracticeSuccess }) => {
+export const SpeakTab: React.FC<SpeakTabProps> = ({
+  speechRate,
+  onPracticeSuccess,
+  onOpenFriendCall,
+}) => {
   const [activeTool, setActiveTool] = useState<SpeakTool>('shadow');
 
   // Shadowing state
@@ -199,7 +205,7 @@ export const SpeakTab: React.FC<SpeakTabProps> = ({ speechRate, onPracticeSucces
     setTurns(nextTurns);
     setChatLoading(true);
     try {
-      const res = await fetch('/api/ai/roleplay', {
+      const res = await fetch(apiUrl('/api/ai/roleplay'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -272,6 +278,27 @@ export const SpeakTab: React.FC<SpeakTabProps> = ({ speechRate, onPracticeSucces
 
   return (
     <div className="space-y-4">
+      {onOpenFriendCall && (
+        <div className="rounded-2xl border border-[#A7F3D0] dark:border-[#065F46] bg-gradient-to-r from-[#047857] to-[#0284C7] text-white p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+          <div className="space-y-0.5">
+            <p className="text-sm sm:text-base font-bold">
+              Zain · Live AI Best Friend Voice Call (Mistake Corrector)
+            </p>
+            <p className="text-xs text-white/90">
+              Real dost ki tarah call par baat karein — kahan ho, kaise ho, aaj ka plan — aur har galti foran theek karwayein!
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenFriendCall}
+            className="min-h-[42px] px-4 py-2 rounded-xl bg-white text-[#047857] hover:bg-[#ECFDF5] text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer shrink-0 shadow-xs"
+          >
+            <PhoneCall className="w-4 h-4" />
+            <span>Call Milayein</span>
+          </button>
+        </div>
+      )}
+
       {/* Sub-navigation tabs */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {[

@@ -1,3 +1,5 @@
+import { apiUrl } from './apiBase';
+
 export const TRANSLATE_LANGS = [
   { code: 'off', label: 'Off' },
   { code: 'ur', label: 'Urdu' },
@@ -23,7 +25,7 @@ export async function translateMessageText(
 
   // Try backend /api/translate first (web preview / full-stack server)
   try {
-    const res = await fetch('/api/translate', {
+    const res = await fetch(apiUrl('/api/translate'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text: trimmed.slice(0, 3000), targetLang }),
